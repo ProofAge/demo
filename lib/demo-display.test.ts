@@ -18,7 +18,7 @@ const live = (status: string, extra: Partial<Extract<LoadedResult, { kind: 'ok' 
   receipt: null,
   storage: true,
   erasure: null,
-  console: { workspaceName: 'Demo', url: 'https://x.test/v/abc', createdAt: '2026-11-05T11:59:00Z', updatedAt: '2026-11-05T11:59:50Z', externalId: '•••• AAAA', metadata: null, attemptId: null, document: null, estimation: null, media: [] },
+  console: { workspaceName: 'Demo', url: 'https://x.test/v/abc', createdAt: '2026-11-05T11:59:00Z', updatedAt: '2026-11-05T11:59:50Z', externalId: '•••• AAAA', metadata: null, attemptId: null, document: null, estimation: null, media: [], method: null },
   ...extra,
 });
 
@@ -109,6 +109,34 @@ test('samples: MRZ for ID checks only, media illustrations, estimation for the s
   assert.equal(selfie?.console.mrz, null);
   assert.equal(selfie?.console.estimation?.threshold, '18+');
   assert.equal(selfie?.console.document, null);
+});
+
+test('the wallet sample: a wallet decision, no photo, no estimation, method in the webhook', () => {
+  const wallet = toDisplay(null, { check: 'selfie', method: 'wallet', outcome: 'approved' }, CTX);
+  assert.equal(wallet?.method, 'wallet');
+  assert.equal(wallet?.key, 'sample:wallet:approved');
+  assert.deepEqual(wallet?.console.media, []);
+  assert.equal(wallet?.console.estimation, null);
+  assert.equal(wallet?.console.attempt.method, 'Digital ID wallet');
+  assert.equal(wallet?.receipt?.payload.method, 'wallet');
+  assert.ok(wallet?.summary.lines.some((l) => l.label === 'Proved with'));
+  const declined = toDisplay(null, { check: 'selfie', method: 'wallet', outcome: 'declined' }, CTX);
+  assert.equal(declined?.receipt?.reason, 'verification.age_threshold.failed');
+});
+
+test('a live wallet decision: from the API before the webhook, from the webhook after', () => {
+  const eudi = { slug: 'eudi-wallet', check: 'selfie', page: '/eudi-wallet-age-verification' } as const;
+  const noVerdict = { minimum: 18, passed: null, gender: null };
+  const base = (live('approved') as Extract<LoadedResult, { kind: 'ok' }>).console!;
+  const before = toDisplay(live('approved', { ...eudi, console: { ...base, estimation: noVerdict, method: 'wallet' } }), null, CTX);
+  assert.equal(before?.method, 'wallet');
+  assert.equal(before?.console.estimation, null);
+  const receipt = { ...sampleReceipt('selfie', 'approved', undefined, 'wallet'), source: 'webhook' } as Receipt;
+  const after = toDisplay(live('approved', { ...eudi, receipt, console: { ...base, estimation: noVerdict } }), null, CTX);
+  assert.equal(after?.method, 'wallet');
+  const selfie = toDisplay(live('approved', { ...eudi, console: { ...base, estimation: { minimum: 18, passed: true, gender: null } } }), null, CTX);
+  assert.equal(selfie?.method, null);
+  assert.equal(selfie?.console.estimation?.passed, true);
 });
 
 const RECEIPT = { status: 'approved' } as Receipt;

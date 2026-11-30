@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { Badge } from '@/components/Badge';
 import { DemoProvider } from '@/components/demo/DemoProvider';
 import { StartArea } from '@/components/flow/StartArea';
 import { ResultArea } from '@/components/result/ResultArea';
 import { SiteShell } from '@/components/SiteShell';
-import { WalletHowItWorks } from '@/components/WalletHowItWorks';
+import { WalletCard, WalletHowItWorks, WalletPreview } from '@/components/WalletHowItWorks';
 import { EUDI_PATH } from '@/lib/demo-pages';
 import { publicKeysFor } from '@/lib/proofage';
 
@@ -25,8 +26,6 @@ export const metadata: Metadata = {
   alternates: {
     canonical: PATH,
   },
-  // Not linked and not indexed until the page is ready; it still works by its URL.
-  robots: { index: false, follow: false },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
@@ -70,15 +69,30 @@ export default function EudiWalletPage() {
   return (
     <SiteShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl md:text-center">
+        <p className="mb-3">
+          <Badge tone="warn">Beta</Badge>
+        </p>
         <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">Prove you are 18+ with a digital ID wallet</h1>
         <p className="mt-3 text-body">
-          Share an age proof from your EUDI Wallet instead of uploading an ID. No wallet? A selfie age check takes over. Beta, with test wallet data.
+          Share an age proof from your EUDI Wallet instead of an ID, on yourself. Then see what your system gets back and what your team sees.
         </p>
       </div>
       <DemoProvider page={PATH} apiKeys={publicKeysFor(PATH)} method="wallet">
-        <div className="mx-auto mt-8 max-w-xl">
-          <StartArea slug="eudi-wallet" opens="popup" check="selfie" idleLabel="Verify with my wallet" footnote={false} sampleLabel="No wallet at hand? See a sample result" />
+        {/* As on the home page: on wide screens the preview sits beside Start, visible without scrolling. */}
+        <div className="mt-8 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start lg:gap-12">
+          <WalletPreview />
+          <div className="mx-auto mt-8 max-w-xl lg:mt-0">
+            <WalletCard />
+            <StartArea
+              slug="eudi-wallet"
+              opens="popup"
+              check="selfie"
+              idleLabel="Verify with my wallet"
+              sampleLabel="No wallet at hand? See a sample result"
+              sampleMethod="wallet"
+            />
+          </div>
         </div>
         <ResultArea />
       </DemoProvider>

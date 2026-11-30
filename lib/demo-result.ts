@@ -1,4 +1,4 @@
-import { checkOf, type Check, type DemoPage, type WorkspaceSlug } from './demo-pages.ts';
+import { checkOf, type Check, type DemoPage, type Method, type WorkspaceSlug } from './demo-pages.ts';
 import type { ConsoleInput } from './console-view.ts';
 import type { DemoErasure } from './erasure.ts';
 import type { Receipt } from './receipt.ts';
@@ -38,6 +38,8 @@ export type ConsoleLive = {
   document: Record<string, unknown> | null;
   estimation: ConsoleInput['estimation'];
   media: ConsoleInput['media'];
+  /** A wallet decision, as far as the API shows it; the webhook's `method` says it for sure. */
+  method: Method | null;
 };
 
 export type LoadedResult =

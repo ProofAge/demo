@@ -1,5 +1,5 @@
 import type { WebhookPayload } from '@proofage/node';
-import type { Check } from './demo-pages.ts';
+import type { Check, Method } from './demo-pages.ts';
 import { buildReceipt, type Receipt } from './receipt.ts';
 
 export type SampleOutcome = 'approved' | 'declined';
@@ -85,9 +85,21 @@ export const SAMPLE_CONSOLE = {
   media: { selfie: [SELFIE_MEDIA], 'age-id': ID_MEDIA, kyc: ID_MEDIA } as Record<Check, { label: string; src: string }[]>,
 };
 
+/** A wallet decides as soon as it answers: no photo to analyse. */
+const WALLET_SECONDS = 0.4;
+
+/**
+ * A wallet decision: the selfie payload (no document, the same reason when under 18) plus the
+ * `method` key ProofAge adds only to wallet decisions. The SDK type does not have it yet.
+ */
+function walletPayload(outcome: SampleOutcome): WebhookPayload {
+  return { ...SAMPLE_PAYLOADS.selfie[outcome], external_metadata: { demo: 'eudi-wallet', sample: true }, method: 'wallet' } as WebhookPayload;
+}
+
 /** `decidedAt` dates the sample (the page passes "two minutes ago", as the console replica says). */
-export function sampleReceipt(check: Check, outcome: SampleOutcome, decidedAt: string = DECIDED_AT): Receipt {
-  const payload = { ...SAMPLE_PAYLOADS[check][outcome], timestamp: decidedAt };
+export function sampleReceipt(check: Check, outcome: SampleOutcome, decidedAt: string = DECIDED_AT, method: Method | null = null): Receipt {
+  const base = method === 'wallet' ? walletPayload(outcome) : SAMPLE_PAYLOADS[check][outcome];
+  const payload = { ...base, timestamp: decidedAt };
   return buildReceipt({
     check,
     record: { payload, receivedAt: decidedAt, deliveryId: null, history: [{ status: payload.status, timestamp: payload.timestamp }] },
@@ -95,6 +107,6 @@ export function sampleReceipt(check: Check, outcome: SampleOutcome, decidedAt: s
     visitorId: SAMPLE_VISITOR,
     maskAll: false,
     source: 'sample',
-    timing: { seconds: SAMPLE_SECONDS[check], approximate: false },
+    timing: { seconds: method === 'wallet' ? WALLET_SECONDS : SAMPLE_SECONDS[check], approximate: false },
   });
 }

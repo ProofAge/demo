@@ -5,6 +5,9 @@ export const LOOKS = ['proofage', 'lumo'] as const;
 export type Look = (typeof LOOKS)[number];
 
 export const OPENS = ['popup', 'tab'] as const;
+
+/** How a check was decided, when not by the check's own photos: the EUDI page's digital ID wallet. */
+export type Method = 'wallet';
 export type Opens = (typeof OPENS)[number];
 
 export const WORKSPACE_SLUGS = ['selfie', 'selfie-lumo', 'age-id', 'age-id-lumo', 'kyc', 'kyc-lumo', 'eudi-wallet'] as const;

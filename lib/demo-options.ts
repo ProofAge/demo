@@ -30,6 +30,9 @@ export const CHECK_NAMES: Record<Check, string> = {
   kyc: 'Identity verification (KYC)',
 };
 
+/** The EUDI page's product, exactly as in the brand book. */
+export const WALLET_NAME = 'EUDI Wallet age verification (beta)';
+
 export const CHECK_YOU_GET: Record<Check, string> = {
   selfie: 'You get: over 18 or not',
   'age-id': 'You get: over 18, name, date of birth, document number',

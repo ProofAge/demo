@@ -1,7 +1,7 @@
 import { ageOn } from './age.ts';
 import type { DecisionTiming } from './decision-timing.ts';
-import type { Check, Look, Opens } from './demo-pages.ts';
-import { CHECK_NAMES } from './demo-options.ts';
+import type { Check, Look, Method, Opens } from './demo-pages.ts';
+import { CHECK_NAMES, WALLET_NAME } from './demo-options.ts';
 import { normaliseFirstName } from './demo-result.ts';
 import type { DemoErasure } from './erasure.ts';
 import { receivedFields, type ReceivedField } from './fields.ts';
@@ -12,6 +12,8 @@ export type Delivery = 'signed' | 'sample' | 'pending' | 'unconfigured';
 
 export type SummaryInput = {
   check: Check;
+  /** Set when a digital ID wallet decided the check. */
+  method?: Method | null;
   sample: boolean;
   status: string;
   reason: string | null;
@@ -57,6 +59,9 @@ export function buildSummary(input: SummaryInput): Summary {
   if (approved) {
     if (input.check !== 'kyc') {
       lines.push({ label: 'Over 18', value: 'Yes' });
+    }
+    if (input.method === 'wallet') {
+      lines.push({ label: 'Proved with', value: 'An EUDI Wallet: its age proof, nothing else' });
     }
     if (document && fields && (input.check !== 'selfie' || hasPrintedField(fields))) {
       lines.push(...documentLines(document, fields, input.now));
@@ -121,8 +126,8 @@ function documentLines(document: Record<string, unknown>, fields: Record<string,
 }
 
 /** "Age verification by ID · over this page · ProofAge look · 14:02". A sample has no time and was not opened. */
-export function contextLine(input: { check: Check; look: Look; opens: Opens | null; at: Date | null; sample: boolean }): string {
-  const parts: string[] = [CHECK_NAMES[input.check]];
+export function contextLine(input: { check: Check; method?: Method | null; look: Look; opens: Opens | null; at: Date | null; sample: boolean }): string {
+  const parts: string[] = [input.method === 'wallet' ? WALLET_NAME : CHECK_NAMES[input.check]];
   if (!input.sample && input.opens) {
     parts.push(input.opens === 'popup' ? 'over this page' : 'in a new tab');
   }

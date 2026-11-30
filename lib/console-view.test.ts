@@ -91,6 +91,16 @@ test('age estimation only for the selfie check', () => {
   assert.equal(buildConsoleView(input({ check: 'age-id', estimation })).estimation, null);
 });
 
+test('a wallet decision: no age estimation (it has no verdict), the method on the attempt', () => {
+  // What the API returns for a wallet decision: a threshold without a verdict.
+  const noVerdict = { minimum: 18, passed: null, gender: null };
+  const wallet = buildConsoleView(input({ check: 'selfie', method: 'wallet', estimation: noVerdict, payload: { status: 'approved', method: 'wallet' } }));
+  assert.equal(wallet.estimation, null);
+  assert.equal(wallet.attempt.method, 'Digital ID wallet');
+  assert.equal(buildConsoleView(input({ check: 'selfie', estimation: noVerdict })).estimation, null);
+  assert.equal(buildConsoleView(input({ check: 'selfie', estimation: { minimum: 18, passed: true, gender: null } })).attempt.method, null);
+});
+
 test('the MRZ card is for samples with a document only', () => {
   const mrz = ['L1', 'L2'];
   assert.equal(buildConsoleView(input({ sample: false, mrz })).mrz, null, 'live checks never show an MRZ');

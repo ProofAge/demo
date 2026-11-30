@@ -66,6 +66,7 @@ export async function loadResult(page: DemoPage): Promise<LoadedResult> {
       console:
         decided && verification
           ? consoleLive(verification, session.url, visitorId, maskAll, {
+              wallet: session.slug === 'eudi-wallet',
               document: details?.document ?? null,
               estimation: erasedAt ? null : (details?.estimation ?? null),
               workspaceName,
@@ -126,12 +127,15 @@ function consoleLive(
   visitorId: string,
   maskAll: boolean,
   read: {
+    /** The check started on the EUDI page, where a wallet may decide it. */
+    wallet: boolean;
     document: VerificationDocument | null;
     estimation: Awaited<ReturnType<typeof readEstimation>>;
     workspaceName: string | null;
     erased: boolean;
   },
 ): ConsoleLive {
+  const media = mediaSlots(read.document?.media ?? []);
   return {
     workspaceName: read.workspaceName,
     url,
@@ -143,7 +147,10 @@ function consoleLive(
     document: read.document?.document && !read.erased ? documentForOwner(read.document.document, maskAll) : null,
     estimation: read.estimation && { minimum: read.estimation.minimum, passed: read.estimation.passed, gender: read.estimation.gender },
     // Once erased (or while being erased) the list stays, without anything to load.
-    media: mediaSlots(read.document?.media ?? []).map((slot) => (read.erased ? { ...slot, src: null } : slot)),
+    media: media.map((slot) => (read.erased ? { ...slot, src: null } : slot)),
+    // The API has no `method`: a wallet decision is the one that leaves no photo and no age verdict.
+    // The webhook says it outright; this covers the seconds before it arrives.
+    method: read.wallet && media.length === 0 && read.estimation?.passed == null ? 'wallet' : null,
   };
 }
 

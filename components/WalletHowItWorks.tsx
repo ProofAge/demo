@@ -1,62 +1,74 @@
-import { buttonPrimary, sectionTitle, surfaceCard, textLink } from '@/components/ui';
+import Link from 'next/link';
+import { PhonePreview } from '@/components/flow/FlowPreview';
+import { sectionTitle, surfaceCard, textLink } from '@/components/ui';
+import { CHECK_NAMES, WALLET_NAME } from '@/lib/demo-options';
+import { HOME_PATH } from '@/lib/demo-pages';
 
 const BETA_URL = 'https://proofage.net/eudi-wallet-age-verification';
 
-const STEPS = [
+/** Real widget screens, left to right as the caption reads them. */
+const SCREENS = [
+  { src: '/flow/wallet-proofage-1.webp', alt: 'On a computer: a QR code to scan with the wallet app' },
+  { src: '/flow/wallet-proofage-2.webp', alt: 'On a phone: verify with the EU Digital Identity Wallet' },
+  { src: '/flow/wallet-proofage-3.webp', alt: 'No wallet: the selfie age check starts instead' },
+] as const;
+
+export function WalletPreview() {
+  return <PhonePreview screens={SCREENS} caption="A QR code on a computer, the wallet on a phone, a selfie with no wallet*" />;
+}
+
+/** What the home page's options card says about the chosen check, for the one check this page has. */
+export function WalletCard() {
+  return (
+    <section aria-label="The check" className={`${surfaceCard} space-y-1.5 p-4 text-sm md:p-5`}>
+      <p className="font-medium text-ink">{WALLET_NAME}</p>
+      <p className="text-muted">You get: over 18 or not. No name, no date of birth, no document.</p>
+      <p className="text-muted">
+        No wallet? {CHECK_NAMES.selfie} takes over. The other checks are on the{' '}
+        <Link href={HOME_PATH} className={textLink}>
+          main demo
+        </Link>
+        .
+      </p>
+    </section>
+  );
+}
+
+const ABOUT = [
   {
-    title: 'Tap “Verify with my wallet”',
-    text: 'ProofAge opens over the page, in a popup or a new tab. Your site only adds the button.',
+    title: 'How it works',
+    text: 'On a phone, the person opens their wallet app or answers the browser’s own prompt (W3C Digital Credentials API). On a computer, they scan a QR code with their phone. The wallet asks before it shares anything, and your system gets the result in a signed webhook.',
   },
   {
-    title: 'Share an age proof from your wallet',
-    text: 'On a phone, open your wallet app or answer the browser’s own prompt (W3C Digital Credentials API). On a computer, scan the QR code with your phone. The wallet asks you before it shares anything.',
+    title: 'Which wallets work here',
+    text: 'The demo accepts age attestations from the EU age verification app and from EUDI-compatible wallets that present over OpenID4VP or the W3C Digital Credentials API. National wallets switch on as they open to relying parties, so availability depends on your country and device.',
   },
   {
-    title: 'Back to your site',
-    text: 'Your system receives the result in a signed webhook. No wallet? A selfie age estimation takes over, followed by an ID document check if the estimate is inconclusive.',
+    title: 'What your system sees',
+    text: `With a wallet, ProofAge requests one claim: that the person is over 18. Name, date of birth and document number are not shared with ProofAge or with your site. Without a wallet, ${CHECK_NAMES.selfie} decides, and ${CHECK_NAMES['age-id']} when the selfie cannot confirm the age. The webhook has the same format either way.`,
   },
 ];
 
 export function WalletHowItWorks() {
   return (
-    <section aria-labelledby="how-it-works" className="mt-12">
-      <h2 id="how-it-works" className={sectionTitle}>EUDI Wallet age verification, step by step</h2>
-      <ol className="mt-4 grid gap-4 md:grid-cols-3">
-        {STEPS.map((step, index) => (
-          <li key={step.title} className={`${surfaceCard} p-5`}>
-            <span className="font-mono text-sm text-accent">{index + 1}</span>
-            <h3 className="mt-2 font-semibold text-ink">{step.title}</h3>
-            <p className="mt-2 text-sm text-body">{step.text}</p>
-          </li>
+    <section aria-labelledby="about-wallet" className="mt-16">
+      <h2 id="about-wallet" className={sectionTitle}>
+        About EUDI Wallet age verification
+      </h2>
+      <div className="mt-4 grid gap-6 md:grid-cols-3">
+        {ABOUT.map((item) => (
+          <div key={item.title}>
+            <h3 className="font-semibold text-ink">{item.title}</h3>
+            <p className="mt-2 text-sm text-body">{item.text}</p>
+          </div>
         ))}
-      </ol>
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <div>
-          <h3 className="font-semibold text-ink">Which wallets work here</h3>
-          <p className="mt-2 text-sm text-body">
-            The demo accepts age attestations from the EU age verification app and from EUDI-compatible wallets that
-            present over OpenID4VP or the W3C Digital Credentials API. National wallets switch on as they open to
-            relying parties, so availability depends on your country and device.
-          </p>
-        </div>
-        <div>
-          <h3 className="font-semibold text-ink">What your system sees</h3>
-          <p className="mt-2 text-sm text-body">
-            With a wallet, ProofAge requests one claim: that you are over 18. Your name, date of birth and document
-            number are not shared with ProofAge or with your site. Your system gets the same result format whichever
-            method was used.
-          </p>
-        </div>
       </div>
-      <div className={`${surfaceCard} mt-8 flex flex-col items-start gap-4 p-5 md:flex-row md:items-center md:justify-between`}>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-ink">Accept EUDI Wallet age checks on your site</h3>
-          <p className="mt-1 text-sm text-body">One integration for digital ID wallets, with selfie and document fallback. Private beta now open.</p>
-        </div>
-        <a href={`${BETA_URL}#apply`} className={`${buttonPrimary} shrink-0 md:w-auto`}>Join the private beta</a>
-      </div>
-      <p className="mt-4 text-sm text-body">
-        Read more about <a href={BETA_URL} className={textLink}>EUDI Wallet and mobile ID age verification with ProofAge</a>.
+      <p className="mt-6 text-sm text-body">
+        To accept wallet age checks on your site, <a href={`${BETA_URL}#apply`} className={textLink}>join the private beta</a>. More on{' '}
+        <a href={BETA_URL} className={textLink}>
+          EUDI Wallet and mobile ID age verification with ProofAge
+        </a>
+        .
       </p>
     </section>
   );

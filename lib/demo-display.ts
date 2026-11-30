@@ -1,5 +1,5 @@
 import { buildConsoleView, type ConsoleInput, type ConsoleView } from './console-view.ts';
-import { lookOf, type Check, type Look, type Opens } from './demo-pages.ts';
+import { lookOf, type Check, type Look, type Method, type Opens } from './demo-pages.ts';
 import type { LoadedResult, ResultView } from './demo-result.ts';
 import type { Receipt } from './receipt.ts';
 import { maskForDisplay, type RedactedPayload } from './redaction.ts';
@@ -7,13 +7,16 @@ import { reasonLabel } from './reasons.ts';
 import { SAMPLE_CONSOLE, sampleReceipt, type SampleOutcome } from './sample-payloads.ts';
 import { buildSummary, type Delivery, type Summary } from './summary.ts';
 
-export type Sample = { check: Check; outcome: SampleOutcome };
+/** `method: 'wallet'` is the EUDI page's sample: a wallet decision, no photo. */
+export type Sample = { check: Check; outcome: SampleOutcome; method?: Method | null };
 
 /** What the result area renders: the live result, or the sample the visitor chose. */
 export type DemoDisplay = {
   /** Changes when a new result should scroll into view. */
   key: string;
   check: Check;
+  /** Set when a digital ID wallet decided the check. */
+  method: Method | null;
   sample: boolean;
   context: { look: Look; opens: Opens | null; at: Date | null };
   summary: Summary;
@@ -42,8 +45,10 @@ export function toDisplay(live: LoadedResult | null, sample: Sample | null, ctx:
   const receipt = currentReceipt(live);
   const delivery: Delivery = receipt ? 'signed' : live.storage ? 'pending' : 'unconfigured';
   const info = live.console;
+  const method: Method | null = receipt?.payload.method === 'wallet' || info?.method === 'wallet' ? 'wallet' : null;
   const input: ConsoleInput = {
     check: live.check,
+    method,
     sample: false,
     now: ctx.now,
     verification: {
@@ -70,6 +75,7 @@ export function toDisplay(live: LoadedResult | null, sample: Sample | null, ctx:
   return assemble({
     key: `${live.verificationId}:${live.view.status}`,
     check: live.check,
+    method,
     sample: false,
     context: { look: lookOf(live.slug), opens: ctx.started?.opens ?? null, at: parseDate(live.view.decidedAt) },
     input,
@@ -81,9 +87,11 @@ export function toDisplay(live: LoadedResult | null, sample: Sample | null, ctx:
 }
 
 function sampleDisplay(sample: Sample, ctx: DisplayContext): DemoDisplay {
-  const receipt = sampleReceipt(sample.check, sample.outcome, new Date(ctx.now.getTime() - 2 * 60_000).toISOString());
+  const method = sample.method ?? null;
+  const receipt = sampleReceipt(sample.check, sample.outcome, new Date(ctx.now.getTime() - 2 * 60_000).toISOString(), method);
   const input: ConsoleInput = {
     check: sample.check,
+    method,
     sample: true,
     now: ctx.now,
     verification: {
@@ -94,20 +102,21 @@ function sampleDisplay(sample: Sample, ctx: DisplayContext): DemoDisplay {
       createdAt: new Date(ctx.now.getTime() - 3 * 60_000).toISOString(),
       updatedAt: new Date(ctx.now.getTime() - 2 * 60_000).toISOString(),
       externalId: SAMPLE_CONSOLE.externalId,
-      metadata: { demo: sample.check, sample: true },
+      metadata: { demo: method === 'wallet' ? 'eudi-wallet' : sample.check, sample: true },
       attemptId: SAMPLE_CONSOLE.attemptId,
     },
     payload: receipt.payload,
     reasonLabel: receipt.reasonLabel,
-    estimation: sample.check === 'selfie' ? { ...SAMPLE_CONSOLE.estimation, passed: sample.outcome === 'approved' } : null,
-    media: SAMPLE_CONSOLE.media[sample.check],
+    estimation: sample.check === 'selfie' && !method ? { ...SAMPLE_CONSOLE.estimation, passed: sample.outcome === 'approved' } : null,
+    media: method ? [] : SAMPLE_CONSOLE.media[sample.check],
     mrz: SAMPLE_CONSOLE.mrz,
     webhook: { receivedAt: new Date(ctx.now.getTime() - 2 * 60_000).toISOString(), deliveryId: null, status: receipt.status, signed: false },
     delivery: 'sample',
   };
   return assemble({
-    key: `sample:${sample.check}:${sample.outcome}`,
+    key: `sample:${method ?? sample.check}:${sample.outcome}`,
     check: sample.check,
+    method,
     sample: true,
     context: { look: 'proofage', opens: null, at: null },
     input,
@@ -121,6 +130,7 @@ function sampleDisplay(sample: Sample, ctx: DisplayContext): DemoDisplay {
 function assemble(parts: {
   key: string;
   check: Check;
+  method: Method | null;
   sample: boolean;
   context: DemoDisplay['context'];
   input: ConsoleInput;
@@ -135,10 +145,12 @@ function assemble(parts: {
   return {
     key: parts.key,
     check: parts.check,
+    method: parts.method,
     sample: parts.sample,
     context: parts.context,
     summary: buildSummary({
       check: parts.check,
+      method: parts.method,
       sample: parts.sample,
       status: input.verification.status,
       payload,

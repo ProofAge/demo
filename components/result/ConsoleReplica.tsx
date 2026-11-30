@@ -220,7 +220,13 @@ function AttemptTab({ view, revealed, onReveal }: { view: ConsoleView; revealed:
           <Field label="Created">{attempt.created}</Field>
           <Field label="Updated">{attempt.updated}</Field>
         </dl>
-        <div className="mt-3 border-t border-line pt-2">
+        {attempt.method && (
+          <div className="mt-3 border-t border-line pt-2">
+            <p className={dt}>Method</p>
+            <p className="mt-0.5 text-xs text-body">{attempt.method}</p>
+          </div>
+        )}
+        <div className={`${attempt.method ? 'mt-2' : 'mt-3'} border-t border-line pt-2`}>
           <p className={dt}>Attempt ID</p>
           <p className="mt-0.5 flex items-center gap-1 font-mono text-xs text-body">
             <span className="truncate">{attempt.attemptId ?? '-'}</span>

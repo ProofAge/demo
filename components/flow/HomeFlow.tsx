@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { DemoProvider } from '@/components/demo/DemoProvider';
 import { FlowPreview } from '@/components/flow/FlowPreview';
@@ -8,7 +9,9 @@ import { StartArea } from '@/components/flow/StartArea';
 import { useDemo } from '@/components/demo/DemoProvider';
 import { ResultArea } from '@/components/result/ResultArea';
 import { optionsQuery, type DemoOptions } from '@/lib/demo-options';
-import { HOME_PATH, slugFor, type WorkspaceSlug } from '@/lib/demo-pages';
+import { textLink } from '@/components/ui';
+import { WALLET_NAME } from '@/lib/demo-options';
+import { EUDI_PATH, HOME_PATH, slugFor, type WorkspaceSlug } from '@/lib/demo-pages';
 
 /** The home page's interactive part: options, preview, start and result. */
 export function HomeFlow({ initial, apiKeys }: { initial: DemoOptions; apiKeys: Partial<Record<WorkspaceSlug, string>> }) {
@@ -37,6 +40,13 @@ function Flow({ initial }: { initial: DemoOptions }) {
         <div className="mx-auto mt-8 max-w-xl lg:mt-0">
           <OptionsCard options={options} onChange={change} disabled={panel.optionsDisabled} />
           <StartArea slug={slugFor(options.check, options.look)} opens={options.opens} check={options.check} />
+          <p className="mt-3 text-sm text-muted">
+            Have an EUDI Wallet? Try{' '}
+            <Link href={EUDI_PATH} className={textLink}>
+              {WALLET_NAME}
+            </Link>
+            .
+          </p>
         </div>
       </div>
       <ResultArea />

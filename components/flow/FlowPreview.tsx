@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { CHECKS, LOOKS } from '@/lib/demo-pages';
 import type { Check, Look } from '@/lib/demo-pages';
 
@@ -17,7 +17,33 @@ const CAPTIONS: Record<Check, string> = {
   kyc: 'An ID and a selfie, about 2 minutes',
 };
 
+export type PhoneScreen = { src: string; alt: string };
+
 /** Real screenshots of the widget: three phones, the middle one larger and in front. */
+export function PhonePreview({ screens, caption, label = 'What your users see' }: { screens: readonly PhoneScreen[]; caption: ReactNode; label?: string }) {
+  return (
+    <figure aria-label={label}>
+      <div className="flex items-center justify-center">
+        {screens.map((screen, index) => {
+          const middle = index === 1;
+          return (
+            <div
+              key={screen.src}
+              className={`overflow-hidden rounded-[1.75rem] border-[5px] border-ink bg-surface shadow-float ${
+                middle ? 'relative z-10 -mx-3 w-[38%] max-w-[210px] sm:-mx-4' : 'w-[30%] max-w-[170px]'
+              }`}
+            >
+              <Image src={screen.src} alt={screen.alt} width={390} height={844} unoptimized className="block h-auto w-full" priority={middle} />
+            </div>
+          );
+        })}
+      </div>
+      <figcaption className="mt-4 text-center text-sm text-muted">{caption}</figcaption>
+    </figure>
+  );
+}
+
+/** The home page's preview: the chosen check in the chosen look. */
 export function FlowPreview({ check, look }: { check: Check; look: Look }) {
   // Switching Check or Look should swap all three phones at once, not leave the side ones blank while
   // they load: fetch every screen (18 small webp files) once the page is idle.
@@ -28,36 +54,20 @@ export function FlowPreview({ check, look }: { check: Check; look: Look }) {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500));
     idle(load);
   }, []);
+  const screens = SCREENS[check].map((alt, index) => ({
+    src: screenSrc(check, look, index + 1),
+    alt: `${alt}, ${look === 'lumo' ? 'with the Lumo look' : 'with the ProofAge look'}`,
+  }));
   return (
-    <figure aria-label="What your users see">
-      <div className="flex items-center justify-center">
-        {SCREENS[check].map((alt, index) => {
-          const middle = index === 1;
-          return (
-            <div
-              key={`${check}-${look}-${index}`}
-              className={`overflow-hidden rounded-[1.75rem] border-[5px] border-ink bg-surface shadow-float ${
-                middle ? 'relative z-10 -mx-3 w-[38%] max-w-[210px] sm:-mx-4' : 'w-[30%] max-w-[170px]'
-              }`}
-            >
-              <Image
-                src={screenSrc(check, look, index + 1)}
-                alt={`${alt}, ${look === 'lumo' ? 'with the Lumo look' : 'with the ProofAge look'}`}
-                width={390}
-                height={844}
-                unoptimized
-                className="block h-auto w-full"
-                priority={middle}
-              />
-            </div>
-          );
-        })}
-      </div>
-      <figcaption className="mt-4 text-center text-sm text-muted">
-        {CAPTIONS[check]}
-        {look === 'lumo' && <> · shown as Lumo, a brand we made up</>}
-      </figcaption>
-    </figure>
+    <PhonePreview
+      screens={screens}
+      caption={
+        <>
+          {CAPTIONS[check]}
+          {look === 'lumo' && <> · shown as Lumo, a brand we made up</>}
+        </>
+      }
+    />
   );
 }
 

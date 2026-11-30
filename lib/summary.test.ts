@@ -125,3 +125,11 @@ test('a selfie check with an empty document (nothing read) shows no document lin
   const empty = { document: { type: null, issuing_country: null, fields: { first_name: null, last_name: null, date_of_birth: null, document_number: null } } };
   assert.deepEqual(buildSummary(input({ check: 'selfie', payload: empty })).lines.map((l) => l.label), ['Over 18', 'Personal data', 'Decision time', 'Delivered']);
 });
+
+test('a wallet decision says so, and that no personal data came with it', () => {
+  const s = buildSummary(input({ check: 'selfie', method: 'wallet', payload: { method: 'wallet' } }));
+  assert.deepEqual(s.lines.map((l) => l.label), ['Over 18', 'Proved with', 'Personal data', 'Decision time', 'Delivered']);
+  const declined = buildSummary(input({ check: 'selfie', method: 'wallet', status: 'declined', reason: 'verification.age_threshold.failed', reasonLabel: 'Under the age threshold' }));
+  assert.ok(!declined.lines.some((l) => l.label === 'Proved with'));
+  assert.equal(contextLine({ check: 'selfie', method: 'wallet', look: 'proofage', opens: null, at: null, sample: true }), 'EUDI Wallet age verification (beta) · ProofAge look');
+});

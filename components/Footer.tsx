@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { WALLET_NAME } from '@/lib/demo-options';
+import { EUDI_PATH } from '@/lib/demo-pages';
 
 const link = 'hover:text-ink';
 
@@ -45,7 +48,9 @@ export function Footer() {
             <li>We always reply.</li>
           </Column>
           <Column title="More">
-            {/* The EUDI Wallet page stays reachable by its URL but is not linked until it is ready. */}
+            <li>
+              <Link href={EUDI_PATH} className={link}>{WALLET_NAME}</Link>
+            </li>
             <li>
               <a href="https://proofage.net/privacy" className={link}>Privacy</a>
             </li>

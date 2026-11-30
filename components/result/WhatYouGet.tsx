@@ -14,7 +14,7 @@ export function WhatYouGet({ display, revealed, onReveal }: { display: DemoDispl
   const { showSample } = useDemo();
   const { summary } = display;
   const declined = summary.badge.tone === 'danger';
-  const context = contextLine({ check: display.check, ...display.context, sample: display.sample });
+  const context = contextLine({ check: display.check, method: display.method, ...display.context, sample: display.sample });
 
   return (
     <section aria-labelledby="what-you-get" className="mx-auto max-w-2xl">
@@ -84,7 +84,7 @@ export function WhatYouGet({ display, revealed, onReveal }: { display: DemoDispl
             <button
               type="button"
               className={textLink}
-              onClick={() => showSample({ check: display.check, outcome: declined ? 'approved' : 'declined' })}
+              onClick={() => showSample({ check: display.check, method: display.method, outcome: declined ? 'approved' : 'declined' })}
             >
               {declined ? 'See an approved sample' : 'See a declined sample'}
             </button>

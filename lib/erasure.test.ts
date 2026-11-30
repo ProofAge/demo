@@ -20,6 +20,7 @@ const CONSOLE = {
   document: { type: 'id', issuing_country: 'FR', fields: { first_name: 'JEAN', last_name: 'DUPONT', date_of_birth: '1990-01-02' } },
   estimation: null,
   media: [{ label: 'Selfie', src: '/api/demo-media?id=m1' }],
+  method: null,
 };
 
 const receipt = (status: string) => ({ status, payload: { status } }) as unknown as Receipt;

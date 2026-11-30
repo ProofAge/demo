@@ -1,4 +1,4 @@
-import type { Check } from './demo-pages.ts';
+import type { Check, Method } from './demo-pages.ts';
 import { receivedFields, type ReceivedField } from './fields.ts';
 import { relativeTime } from './relative-time.ts';
 import { hasPrintedField, type Delivery, type Tone } from './summary.ts';
@@ -7,6 +7,8 @@ export type MediaSlot = { label: string; src: string | null };
 
 export type ConsoleInput = {
   check: Check;
+  /** Set when a digital ID wallet decided the check (EUDI page). */
+  method?: Method | null;
   sample: boolean;
   now: Date;
   verification: {
@@ -45,7 +47,15 @@ export type ConsoleView = {
     externalId: string | null;
     metadata: Record<string, unknown> | null;
   };
-  attempt: { status: { label: string; tone: Tone }; created: string; updated: string; attemptId: string | null; failureReason: string | null };
+  attempt: {
+    status: { label: string; tone: Tone };
+    created: string;
+    updated: string;
+    attemptId: string | null;
+    failureReason: string | null;
+    /** "Digital ID wallet" when a wallet decided it, as the console's attempt card says; null otherwise. */
+    method: string | null;
+  };
   technical: { label: string; value: string }[];
   /** What to say when `technical` is empty; null when there are rows. */
   technicalEmpty: string | null;
@@ -125,7 +135,9 @@ export function buildConsoleView(input: ConsoleInput): ConsoleView {
     (input.check !== 'selfie' || (!!documentFields && typeof documentFields === 'object' && hasPrintedField(documentFields as Record<string, unknown>)));
   const documentRows = hasDocument && input.payload ? receivedFields(input.check === 'kyc' ? 'kyc' : 'age-id', input.payload, now) : [];
   const technical = technicalRows(input.payload);
-  const estimation = input.check === 'selfie' ? input.estimation : null;
+  // The console shows "Age estimation" only when a face was estimated. A wallet decision (and a selfie
+  // check that went to an ID) has an estimation without a verdict: `passed` is null, nothing to show.
+  const estimation = input.check === 'selfie' && input.method !== 'wallet' && input.estimation?.passed != null ? input.estimation : null;
   return {
     id: verification.id,
     overview: {
@@ -143,6 +155,7 @@ export function buildConsoleView(input: ConsoleInput): ConsoleView {
       updated: relativeTime(verification.updatedAt, now),
       attemptId: verification.attemptId,
       failureReason: verification.status === 'approved' ? null : input.reasonLabel,
+      method: input.method === 'wallet' ? 'Digital ID wallet' : null,
     },
     technical,
     technicalEmpty: technical.length ? null : input.erased ? 'Deleted with the personal data' : TECHNICAL_EMPTY[input.delivery],

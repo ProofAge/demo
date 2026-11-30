@@ -2,7 +2,7 @@
 
 import { buttonPrimary, textLink } from '@/components/ui';
 import { useDemo } from '@/components/demo/DemoProvider';
-import type { Check, Opens, WorkspaceSlug } from '@/lib/demo-pages';
+import type { Check, Method, Opens, WorkspaceSlug } from '@/lib/demo-pages';
 
 const SELFIE_FOOTNOTE = '*If the selfie cannot confirm the age, the check asks for an ID.';
 
@@ -14,6 +14,7 @@ export function StartArea({
   idleLabel,
   footnote = check === 'selfie',
   sampleLabel,
+  sampleMethod = null,
 }: {
   slug: WorkspaceSlug;
   opens: Opens;
@@ -23,6 +24,8 @@ export function StartArea({
   footnote?: boolean;
   /** Replaces the sample link's text. */
   sampleLabel?: string;
+  /** The sample shows a decision by this method (the EUDI page: a wallet). */
+  sampleMethod?: Method | null;
 }) {
   const { panel, display, error, dismissError, continueUrl, start, startOver, watch, showSample } = useDemo();
   const continueLink = continueUrl ? (
@@ -91,7 +94,7 @@ export function StartArea({
         </a>
       </p>
       <p className="mt-4 text-sm">
-        <button type="button" className={textLink} onClick={() => showSample({ check, outcome: 'approved' })}>
+        <button type="button" className={textLink} onClick={() => showSample({ check, method: sampleMethod, outcome: 'approved' })}>
           {sampleLabel ?? (check === 'selfie' ? 'Rather not use your camera? See a sample result' : 'No ID at hand? See a sample result')}
         </button>
       </p>
