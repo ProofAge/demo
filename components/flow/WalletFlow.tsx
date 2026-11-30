@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DemoProvider, useDemo } from '@/components/demo/DemoProvider';
 import { PhonePreview, type PhoneScreen } from '@/components/flow/FlowPreview';
 import { OptionsCard } from '@/components/flow/OptionsCard';
 import { StartArea } from '@/components/flow/StartArea';
 import { ResultArea } from '@/components/result/ResultArea';
 import { textLink } from '@/components/ui';
-import { CHECK_NAMES, DEFAULT_OPTIONS, WALLET_NAME, walletOptionsQuery, type WalletOptions } from '@/lib/demo-options';
+import { CHECK_NAMES, DEFAULT_OPTIONS, optionsQuery, WALLET_NAME, walletOptionsQuery, type WalletOptions } from '@/lib/demo-options';
 import { EUDI_PATH, HOME_PATH, walletSlugFor, type Look, type WorkspaceSlug } from '@/lib/demo-pages';
 
 const ALTS = [
@@ -17,27 +17,37 @@ const ALTS = [
   'No wallet: the selfie age check starts instead',
 ] as const;
 
-/** Real widget screens per look; null until they are taken (the ProofAge ones stand in, and the caption says so). */
-const SCREENS: Record<Look, readonly PhoneScreen[] | null> = {
-  proofage: ALTS.map((alt, index) => ({ src: `/flow/wallet-proofage-${index + 1}.webp`, alt })),
-  lumo: null,
+/** Real widget screens per look, as on the home page. */
+const SCREENS: Record<Look, readonly PhoneScreen[]> = {
+  proofage: ALTS.map((alt, index) => ({ src: `/flow/wallet-proofage-${index + 1}.webp`, alt: `${alt}, with the ProofAge look` })),
+  lumo: ALTS.map((alt, index) => ({ src: `/flow/wallet-lumo-${index + 1}.webp`, alt: `${alt}, with the Lumo look` })),
 };
 
 function WalletPreview({ look }: { look: Look }) {
-  const screens = SCREENS[look];
-  const lumoNote = look === 'lumo' ? (screens ? ' · shown as Lumo, a brand we made up' : ' · shown with the ProofAge look') : '';
-  return <PhonePreview screens={screens ?? SCREENS.proofage!} caption={`A QR code on a computer, the wallet on a phone, a selfie with no wallet*${lumoNote}`} />;
+  // Switching Look should swap all three phones at once: fetch the other look's screens once the page is idle.
+  useEffect(() => {
+    const load = () => {
+      for (const screen of [...SCREENS.proofage, ...SCREENS.lumo]) new window.Image().src = screen.src;
+    };
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500));
+    idle(load);
+  }, []);
+  const lumoNote = look === 'lumo' ? ' · shown as Lumo, a brand we made up' : '';
+  return <PhonePreview screens={SCREENS[look]} caption={`A QR code on a computer, the wallet on a phone, a selfie with no wallet*${lumoNote}`} />;
 }
 
-/** In place of the home page's Check row: the one check this page has, and what it returns. */
-function WalletHead() {
+/**
+ * In place of the home page's Check row: the one check this page has, and what it returns. The link
+ * opens the main demo on the selfie check (what takes over without a wallet), opened and looking as here.
+ */
+function WalletHead({ options }: { options: WalletOptions }) {
   return (
     <div className="space-y-1.5 text-sm">
       <p className="font-medium text-ink">{WALLET_NAME}</p>
       <p className="text-muted">You get: over 18 or not. No name, no date of birth, no document.</p>
       <p className="text-muted">
         No wallet? {CHECK_NAMES.selfie} takes over. The other checks are on the{' '}
-        <Link href={HOME_PATH} className={textLink}>
+        <Link href={`${HOME_PATH}${optionsQuery({ ...options, check: 'selfie' })}`} className={textLink}>
           main demo
         </Link>
         .
@@ -74,7 +84,7 @@ function Flow({ initial, lumo }: { initial: WalletOptions; lumo: boolean }) {
             options={{ check: DEFAULT_OPTIONS.check, ...options }}
             onChange={({ look, opens }) => change({ look, opens })}
             disabled={panel.optionsDisabled}
-            head={<WalletHead />}
+            head={<WalletHead options={options} />}
             showLook={lumo}
           />
           <StartArea
