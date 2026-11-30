@@ -4,7 +4,7 @@ import { isVisitorId, parseSession, SESSION_COOKIE, sessionForPage, VISITOR_COOK
 import { mediaSlots } from '@/lib/console-view';
 import { isMaskAll } from '@/lib/demo-config';
 import { shouldRecordSubmission } from '@/lib/decision-timing';
-import { checkOf, type DemoPage, type WorkspaceSlug } from '@/lib/demo-pages';
+import { checkOf, isWalletSlug, type DemoPage, type WorkspaceSlug } from '@/lib/demo-pages';
 import { resultFromVerification, type ConsoleLive, type LoadedResult } from '@/lib/demo-result';
 import { buildReceipt } from '@/lib/receipt';
 import { ERASABLE_STATUSES, scrubRecord } from '@/lib/erasure';
@@ -66,7 +66,7 @@ export async function loadResult(page: DemoPage): Promise<LoadedResult> {
       console:
         decided && verification
           ? consoleLive(verification, session.url, visitorId, maskAll, {
-              wallet: session.slug === 'eudi-wallet',
+              wallet: isWalletSlug(session.slug),
               document: details?.document ?? null,
               estimation: erasedAt ? null : (details?.estimation ?? null),
               workspaceName,

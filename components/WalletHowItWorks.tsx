@@ -1,38 +1,7 @@
-import Link from 'next/link';
-import { PhonePreview } from '@/components/flow/FlowPreview';
-import { sectionTitle, surfaceCard, textLink } from '@/components/ui';
-import { CHECK_NAMES, WALLET_NAME } from '@/lib/demo-options';
-import { HOME_PATH } from '@/lib/demo-pages';
+import { sectionTitle, textLink } from '@/components/ui';
+import { CHECK_NAMES } from '@/lib/demo-options';
 
 const BETA_URL = 'https://proofage.net/eudi-wallet-age-verification';
-
-/** Real widget screens, left to right as the caption reads them. */
-const SCREENS = [
-  { src: '/flow/wallet-proofage-1.webp', alt: 'On a computer: a QR code to scan with the wallet app' },
-  { src: '/flow/wallet-proofage-2.webp', alt: 'On a phone: verify with the EU Digital Identity Wallet' },
-  { src: '/flow/wallet-proofage-3.webp', alt: 'No wallet: the selfie age check starts instead' },
-] as const;
-
-export function WalletPreview() {
-  return <PhonePreview screens={SCREENS} caption="A QR code on a computer, the wallet on a phone, a selfie with no wallet*" />;
-}
-
-/** What the home page's options card says about the chosen check, for the one check this page has. */
-export function WalletCard() {
-  return (
-    <section aria-label="The check" className={`${surfaceCard} space-y-1.5 p-4 text-sm md:p-5`}>
-      <p className="font-medium text-ink">{WALLET_NAME}</p>
-      <p className="text-muted">You get: over 18 or not. No name, no date of birth, no document.</p>
-      <p className="text-muted">
-        No wallet? {CHECK_NAMES.selfie} takes over. The other checks are on the{' '}
-        <Link href={HOME_PATH} className={textLink}>
-          main demo
-        </Link>
-        .
-      </p>
-    </section>
-  );
-}
 
 const ABOUT = [
   {

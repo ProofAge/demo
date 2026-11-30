@@ -1,5 +1,5 @@
 import { ProofAgeClient } from '@proofage/node';
-import { PAGE_WORKSPACES, type DemoPage, type WorkspaceSlug } from '@/lib/demo-pages';
+import { OPTIONAL_WORKSPACES, PAGE_WORKSPACES, type DemoPage, type WorkspaceSlug } from '@/lib/demo-pages';
 import { parseDemoWorkspaces, workspaceFor, type DemoWorkspaces } from '@/lib/demo-workspaces';
 
 let workspaces: DemoWorkspaces | null = null;
@@ -31,7 +31,12 @@ export function clientFor(slug: string): ProofAgeClient {
   return client;
 }
 
-/** The public keys a page's browser SDK needs, one per workspace the page may start. */
+/** The public keys a page's browser SDK needs, one per workspace the page may start (an optional one only when set). */
 export function publicKeysFor(page: DemoPage): Partial<Record<WorkspaceSlug, string>> {
-  return Object.fromEntries(PAGE_WORKSPACES[page].map((slug) => [slug, publicKeyFor(slug)]));
+  const configured = demoWorkspaces();
+  return Object.fromEntries(
+    PAGE_WORKSPACES[page]
+      .filter((slug) => !OPTIONAL_WORKSPACES.includes(slug) || Object.hasOwn(configured, slug))
+      .map((slug) => [slug, publicKeyFor(slug)]),
+  );
 }

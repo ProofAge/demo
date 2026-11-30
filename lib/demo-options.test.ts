@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHECKS, LOOKS, OPENS } from './demo-pages.ts';
-import { CHECK_LABELS, CHECK_NAMES, checkHint, DEFAULT_OPTIONS, LOOK_LINE, optionsQuery, parseOptions } from './demo-options.ts';
+import { CHECK_LABELS, CHECK_NAMES, checkHint, DEFAULT_OPTIONS, LOOK_LINE, optionsQuery, parseOptions, parseWalletOptions, walletOptionsQuery } from './demo-options.ts';
 
 test('defaults', () => {
   assert.deepEqual(DEFAULT_OPTIONS, { check: 'kyc', look: 'proofage', opens: 'popup' });
@@ -21,6 +21,13 @@ test('invalid values are ignored', () => {
 test('optionsQuery writes only non-defaults', () => {
   assert.equal(optionsQuery(DEFAULT_OPTIONS), '');
   assert.equal(optionsQuery({ check: 'selfie', look: 'proofage', opens: 'tab' }), '?check=selfie&open=tab');
+});
+
+test('the EUDI page reads and writes only look and open', () => {
+  assert.deepEqual(parseWalletOptions({ check: 'kyc', look: 'lumo', open: 'tab' }), { look: 'lumo', opens: 'tab' });
+  assert.deepEqual(parseWalletOptions({}), { look: 'proofage', opens: 'popup' });
+  assert.equal(walletOptionsQuery({ look: 'proofage', opens: 'popup' }), '');
+  assert.equal(walletOptionsQuery({ look: 'lumo', opens: 'tab' }), '?look=lumo&open=tab');
 });
 
 test('round trip for all 18 combinations', () => {

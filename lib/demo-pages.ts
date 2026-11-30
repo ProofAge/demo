@@ -10,7 +10,7 @@ export const OPENS = ['popup', 'tab'] as const;
 export type Method = 'wallet';
 export type Opens = (typeof OPENS)[number];
 
-export const WORKSPACE_SLUGS = ['selfie', 'selfie-lumo', 'age-id', 'age-id-lumo', 'kyc', 'kyc-lumo', 'eudi-wallet'] as const;
+export const WORKSPACE_SLUGS = ['selfie', 'selfie-lumo', 'age-id', 'age-id-lumo', 'kyc', 'kyc-lumo', 'eudi-wallet', 'eudi-wallet-lumo'] as const;
 export type WorkspaceSlug = (typeof WORKSPACE_SLUGS)[number];
 
 export const HOME_PATH = '/';
@@ -20,8 +20,14 @@ export type DemoPage = typeof HOME_PATH | typeof EUDI_PATH;
 /** Which workspaces each page may start. A session for any other pair is refused. */
 export const PAGE_WORKSPACES: Readonly<Record<DemoPage, readonly WorkspaceSlug[]>> = {
   [HOME_PATH]: ['selfie', 'selfie-lumo', 'age-id', 'age-id-lumo', 'kyc', 'kyc-lumo'],
-  [EUDI_PATH]: ['eudi-wallet'],
+  [EUDI_PATH]: ['eudi-wallet', 'eudi-wallet-lumo'],
 };
+
+/**
+ * Workspaces a deployment may leave out of PROOFAGE_DEMO_WORKSPACES: the page then offers only what
+ * it has keys for (without the Lumo wallet workspace, the EUDI page has no Look switch).
+ */
+export const OPTIONAL_WORKSPACES: readonly WorkspaceSlug[] = ['eudi-wallet-lumo'];
 
 export const DEMO_PAGES = Object.keys(PAGE_WORKSPACES) as DemoPage[];
 
@@ -41,9 +47,17 @@ export function slugFor(check: Check, look: Look): WorkspaceSlug {
   return look === 'lumo' ? (`${check}-lumo` as WorkspaceSlug) : check;
 }
 
-/** The EUDI page's workspace is a selfie check. */
+/** The EUDI page's workspaces: a wallet first, a selfie check without one. */
+export function isWalletSlug(slug: WorkspaceSlug): boolean {
+  return slug === 'eudi-wallet' || slug === 'eudi-wallet-lumo';
+}
+
+export function walletSlugFor(look: Look): WorkspaceSlug {
+  return look === 'lumo' ? 'eudi-wallet-lumo' : 'eudi-wallet';
+}
+
 export function checkOf(slug: WorkspaceSlug): Check {
-  return slug === 'eudi-wallet' ? 'selfie' : (slug.replace(/-lumo$/, '') as Check);
+  return isWalletSlug(slug) ? 'selfie' : (slug.replace(/-lumo$/, '') as Check);
 }
 
 export function lookOf(slug: WorkspaceSlug): Look {

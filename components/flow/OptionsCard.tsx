@@ -86,29 +86,49 @@ function Row({ children, hint, id, className = '' }: { children: ReactNode; hint
   );
 }
 
-/** Check, how it opens, which look: three rows of equal weight, nothing collapsed. */
-export function OptionsCard({ options, onChange, disabled }: { options: DemoOptions; onChange: (next: DemoOptions) => void; disabled: boolean }) {
+/**
+ * Check, how it opens, which look: three rows of equal weight, nothing collapsed. The EUDI page has
+ * one check: it passes `head` (what that check is) instead of the Check row, and `showLook={false}`
+ * when the deployment has no Lumo workspace for it.
+ */
+export function OptionsCard({
+  options,
+  onChange,
+  disabled,
+  head,
+  showLook = true,
+}: {
+  options: DemoOptions;
+  onChange: (next: DemoOptions) => void;
+  disabled: boolean;
+  head?: ReactNode;
+  showLook?: boolean;
+}) {
   return (
     <section aria-label="Session options" className={`${surfaceCard} space-y-5 p-4 md:p-5`}>
-      <Row id="hint-check" hint={<CheckHint check={options.check} />}>
-        <Segmented name="check" legend="Which flow to try" values={CHECK_ORDER} labels={CHECK_LABELS} shortLabels={CHECK_SHORT_LABELS} value={options.check} onChange={(check) => onChange({ ...options, check })} disabled={disabled} describedBy="hint-check" />
-      </Row>
+      {head ?? (
+        <Row id="hint-check" hint={<CheckHint check={options.check} />}>
+          <Segmented name="check" legend="Which flow to try" values={CHECK_ORDER} labels={CHECK_LABELS} shortLabels={CHECK_SHORT_LABELS} value={options.check} onChange={(check) => onChange({ ...options, check })} disabled={disabled} describedBy="hint-check" />
+        </Row>
+      )}
       <Row id="hint-opens" hint={OPENS_LINE}>
         <Segmented name="opens" legend="Opens" values={OPENS} labels={OPENS_LABELS} value={options.opens} onChange={(opens) => onChange({ ...options, opens })} disabled={disabled} describedBy="hint-opens" />
       </Row>
-      <Row id="hint-look" hint={LOOK_LINE}>
-        <Segmented
-          name="look"
-          legend="Look"
-          values={LOOKS}
-          labels={LOOK_LABELS}
-          value={options.look}
-          onChange={(look) => onChange({ ...options, look })}
-          disabled={disabled}
-          swatch={{ proofage: '#0b6e4f', lumo: '#3052B9' }}
-          describedBy="hint-look"
-        />
-      </Row>
+      {showLook && (
+        <Row id="hint-look" hint={LOOK_LINE}>
+          <Segmented
+            name="look"
+            legend="Look"
+            values={LOOKS}
+            labels={LOOK_LABELS}
+            value={options.look}
+            onChange={(look) => onChange({ ...options, look })}
+            disabled={disabled}
+            swatch={{ proofage: '#0b6e4f', lumo: '#3052B9' }}
+            describedBy="hint-look"
+          />
+        </Row>
+      )}
     </section>
   );
 }

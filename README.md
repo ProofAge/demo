@@ -26,7 +26,7 @@ One page, `/`: set up a session (which check, how it opens, which look), run it 
 | **Webhook receiver** | `POST /api/webhooks/proofage` picks the workspace by `X-Auth-Client`, verifies the signature, and keeps the decision payload for one hour (Upstash Redis). Payloads are never logged |
 | **Media** | `GET /api/demo-media?id=` streams a photo of the visitor's own verification after the ownership check, never cacheable. The browser never gets a ProofAge URL or key |
 
-Seven workspaces back the checks: `selfie`, `age-id`, `kyc`, each with a `-lumo` twin that has the Lumo branding, and `eudi-wallet` for the wallet page. That one needs its own workspace with the digital ID wallet offered first; with the selfie keys the page would open a plain selfie check.
+Seven workspaces back the checks: `selfie`, `age-id`, `kyc`, each with a `-lumo` twin that has the Lumo branding, and `eudi-wallet` for the wallet page. That one needs its own workspace with the digital ID wallet offered first; with the selfie keys the page would open a plain selfie check. An eighth, `eudi-wallet-lumo` (the wallet workspace with the Lumo branding), is optional: without it the wallet page has no Look switch.
 
 > **Why create the session on the server:** only a signed server request can set `external_id`; the browser SDK's unsigned create drops it. The outcome comes from the API, never from the browser's `onComplete`, which carries no result.
 
@@ -64,7 +64,7 @@ for Node commands (and `npm run dev`).
 
 See `.env.example`. `PROOFAGE_DEMO_WORKSPACES` maps each workspace slug to its public and secret key. `KV_REST_API_URL` and `KV_REST_API_TOKEN` come from the Upstash integration in the Vercel Marketplace; without them, production stores nothing and the panel says so. `DEMO_MASK_ALL=true` masks personal fields on the server while recording.
 
-`/` is rendered per request (deep links), but the EUDI page is prerendered, so its public key is read at build time: after changing `PROOFAGE_DEMO_WORKSPACES` in Vercel, redeploy.
+Both pages are rendered per request (deep links: `?check=`, `?look=`, `?open=`; the EUDI page takes `look` and `open`). After changing `PROOFAGE_DEMO_WORKSPACES` in Vercel, redeploy: environment variables reach a deployment only when it is built.
 
 `PROOFAGE_DEMO_WORKSPACES` refuses a secret key (`sk_…`) in an `apiKey` slot, since that value is rendered into the page.
 

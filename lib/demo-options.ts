@@ -82,6 +82,19 @@ export function parseOptions(params: Params): DemoOptions {
   };
 }
 
+/** The EUDI page has one check: only how it opens and its look are options. */
+export type WalletOptions = Pick<DemoOptions, 'look' | 'opens'>;
+
+export function parseWalletOptions(params: Params): WalletOptions {
+  const { look, opens } = parseOptions(params);
+  return { look, opens };
+}
+
+/** `''` for the defaults, else `?look=…&open=…`. */
+export function walletOptionsQuery(options: WalletOptions): string {
+  return optionsQuery({ ...options, check: DEFAULT_OPTIONS.check });
+}
+
 /** `''` when everything is the default, else `?check=…&look=…&open=…` with the non-defaults. */
 export function optionsQuery(options: DemoOptions): string {
   const parts: string[] = [];

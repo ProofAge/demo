@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { Badge } from '@/components/Badge';
-import { DemoProvider } from '@/components/demo/DemoProvider';
-import { StartArea } from '@/components/flow/StartArea';
-import { ResultArea } from '@/components/result/ResultArea';
+import { WalletFlow } from '@/components/flow/WalletFlow';
 import { SiteShell } from '@/components/SiteShell';
-import { WalletCard, WalletHowItWorks, WalletPreview } from '@/components/WalletHowItWorks';
+import { WalletHowItWorks } from '@/components/WalletHowItWorks';
+import { parseWalletOptions } from '@/lib/demo-options';
 import { EUDI_PATH } from '@/lib/demo-pages';
 import { publicKeysFor } from '@/lib/proofage';
 
@@ -65,7 +64,8 @@ const jsonLd = {
   ],
 };
 
-export default function EudiWalletPage() {
+export default async function EudiWalletPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const initial = parseWalletOptions(await searchParams);
   return (
     <SiteShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -78,24 +78,7 @@ export default function EudiWalletPage() {
           Share an age proof from your EUDI Wallet instead of an ID, on yourself. Then see what your system gets back and what your team sees.
         </p>
       </div>
-      <DemoProvider page={PATH} apiKeys={publicKeysFor(PATH)} method="wallet">
-        {/* As on the home page: on wide screens the preview sits beside Start, visible without scrolling. */}
-        <div className="mt-8 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start lg:gap-12">
-          <WalletPreview />
-          <div className="mx-auto mt-8 max-w-xl lg:mt-0">
-            <WalletCard />
-            <StartArea
-              slug="eudi-wallet"
-              opens="popup"
-              check="selfie"
-              idleLabel="Verify with my wallet"
-              sampleLabel="No wallet at hand? See a sample result"
-              sampleMethod="wallet"
-            />
-          </div>
-        </div>
-        <ResultArea />
-      </DemoProvider>
+      <WalletFlow initial={initial} apiKeys={publicKeysFor(PATH)} />
       <WalletHowItWorks />
     </SiteShell>
   );
