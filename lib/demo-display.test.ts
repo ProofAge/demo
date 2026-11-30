@@ -62,7 +62,7 @@ test('a stored webhook makes the delivery signed and fills the console', () => {
   const display = toDisplay(live('approved', { receipt: { ...receipt, source: 'webhook' } }), null, CTX);
   assert.equal(display?.summary.lines.at(-1)?.value, 'as a signed webhook, signature verified');
   assert.equal(display?.console.webhook?.signed, true);
-  assert.equal(display?.console.technical[0].value, '203.0.113.7 (FR)');
+  assert.equal(display?.console.technical?.[0].value, '203.0.113.7 (FR)');
   assert.equal(display?.console.mrz, null, 'live checks have no MRZ');
 });
 
@@ -119,6 +119,8 @@ test('the wallet sample: a wallet decision, no photo, no estimation, method in t
   assert.equal(wallet?.console.estimation, null);
   assert.equal(wallet?.console.attempt.method, 'Digital ID wallet');
   assert.equal(wallet?.receipt?.payload.method, 'wallet');
+  assert.equal('fingerprint_signals' in (wallet?.receipt?.payload ?? {}), false);
+  assert.equal(wallet?.console.technical, null);
   assert.ok(wallet?.summary.lines.some((l) => l.label === 'Proved with'));
   const declined = toDisplay(null, { check: 'selfie', method: 'wallet', outcome: 'declined' }, CTX);
   assert.equal(declined?.receipt?.reason, 'verification.age_threshold.failed');

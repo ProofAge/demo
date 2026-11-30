@@ -87,10 +87,13 @@ export const SAMPLE_CONSOLE = {
 
 /**
  * A wallet decision: the selfie payload (no document, the same reason when under 18) plus the
- * `method` key ProofAge adds only to wallet decisions. The SDK type does not have it yet.
+ * `method` key ProofAge adds only to wallet decisions, and without `fingerprint_signals`: ProofAge
+ * keeps no IP, time zone or user agent for a wallet check. The SDK type does not have `method` yet.
  */
 function walletPayload(outcome: SampleOutcome): WebhookPayload {
-  return { ...SAMPLE_PAYLOADS.selfie[outcome], external_metadata: { demo: 'eudi-wallet', sample: true }, method: 'wallet' } as WebhookPayload;
+  const payload = { ...SAMPLE_PAYLOADS.selfie[outcome], external_metadata: { demo: 'eudi-wallet', sample: true }, method: 'wallet' };
+  delete payload.fingerprint_signals;
+  return payload as WebhookPayload;
 }
 
 /** `decidedAt` dates the sample (the page passes "two minutes ago", as the console replica says). */

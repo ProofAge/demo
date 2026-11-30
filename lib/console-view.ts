@@ -56,8 +56,12 @@ export type ConsoleView = {
     /** "Digital ID wallet" when a wallet decided it, as the console's attempt card says; null otherwise. */
     method: string | null;
   };
-  technical: { label: string; value: string }[];
-  /** What to say when `technical` is empty; null when there are rows. */
+  /**
+   * The card's rows; null for a wallet decision, which has no card: ProofAge keeps no IP, time zone
+   * or user agent for it, as its console shows no Technical information.
+   */
+  technical: { label: string; value: string }[] | null;
+  /** What to say when `technical` is empty; null when there are rows or no card. */
   technicalEmpty: string | null;
   document: ReceivedField[] | null;
   estimation: { threshold: string; passed: boolean | null; gender: string | null } | null;
@@ -134,7 +138,8 @@ export function buildConsoleView(input: ConsoleInput): ConsoleView {
     Boolean(input.payload?.document && typeof input.payload.document === 'object') &&
     (input.check !== 'selfie' || (!!documentFields && typeof documentFields === 'object' && hasPrintedField(documentFields as Record<string, unknown>)));
   const documentRows = hasDocument && input.payload ? receivedFields(input.check === 'kyc' ? 'kyc' : 'age-id', input.payload, now) : [];
-  const technical = technicalRows(input.payload);
+  const wallet = input.method === 'wallet';
+  const technical = wallet ? null : technicalRows(input.payload);
   // The console shows "Age estimation" only when a face was estimated. A wallet decision (and a selfie
   // check that went to an ID) has an estimation without a verdict: `passed` is null, nothing to show.
   const estimation = input.check === 'selfie' && input.method !== 'wallet' && input.estimation?.passed != null ? input.estimation : null;
@@ -158,7 +163,7 @@ export function buildConsoleView(input: ConsoleInput): ConsoleView {
       method: input.method === 'wallet' ? 'Digital ID wallet' : null,
     },
     technical,
-    technicalEmpty: technical.length ? null : input.erased ? 'Deleted with the personal data' : TECHNICAL_EMPTY[input.delivery],
+    technicalEmpty: !technical || technical.length ? null : input.erased ? 'Deleted with the personal data' : TECHNICAL_EMPTY[input.delivery],
     document: documentRows.length ? documentRows : null,
     estimation: estimation ? { threshold: estimation.minimum === null ? '-' : `${estimation.minimum}+`, passed: estimation.passed, gender: estimation.gender } : null,
     mrz: input.sample && hasDocument ? input.mrz : null,

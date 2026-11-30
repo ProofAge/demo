@@ -52,8 +52,8 @@ test('technical information lists only what arrived', () => {
     { label: 'Device timezone', value: 'Europe/Berlin' },
   ]);
   const partial = buildConsoleView(input({ payload: { fingerprint_signals: { ip_address: '1.2.3.4', device: 'iPhone', browser: 'Safari', os: 'iOS' } } }));
-  assert.deepEqual(partial.technical.map((r) => r.label), ['IP address', 'Device', 'Browser', 'OS']);
-  assert.equal(partial.technical[0].value, '1.2.3.4');
+  assert.deepEqual(partial.technical?.map((r) => r.label), ['IP address', 'Device', 'Browser', 'OS']);
+  assert.equal(partial.technical?.[0].value, '1.2.3.4');
 });
 
 test('no signals, or non-string signal values, give no rows and no crash', () => {
@@ -97,6 +97,10 @@ test('a wallet decision: no age estimation (it has no verdict), the method on th
   const wallet = buildConsoleView(input({ check: 'selfie', method: 'wallet', estimation: noVerdict, payload: { status: 'approved', method: 'wallet' } }));
   assert.equal(wallet.estimation, null);
   assert.equal(wallet.attempt.method, 'Digital ID wallet');
+  // No Technical information card at all, even if a payload still carried signals.
+  const signalled = buildConsoleView(input({ check: 'selfie', method: 'wallet', payload: { status: 'approved', method: 'wallet', fingerprint_signals: SIGNALS } }));
+  assert.equal(signalled.technical, null);
+  assert.equal(signalled.technicalEmpty, null);
   assert.equal(buildConsoleView(input({ check: 'selfie', estimation: noVerdict })).estimation, null);
   assert.equal(buildConsoleView(input({ check: 'selfie', estimation: { minimum: 18, passed: true, gender: null } })).attempt.method, null);
 });

@@ -146,8 +146,9 @@ test('an erased check does not wait for its webhook', () => {
   assert.equal(pollMode(live('approved', { erasure: { erasedAt: 'x', keptInPage: false } }), false), null);
 });
 
-test('an erased wallet check says only its device details went', () => {
+test('an erased wallet check does not speak of photos or personal data being deleted', () => {
   const erasure = { erasedAt: '2026-11-06T12:00:00Z', keptInPage: false };
-  assert.match(erasedText(erasure, 'wallet'), /^The check’s device details were deleted from ProofAge/);
+  assert.match(erasedText(erasure, 'wallet'), /^Erased in ProofAge.*keeps no photos, personal data or device details/);
+  assert.match(erasedText({ ...erasure, keptInPage: true }, 'wallet'), /^Erased in ProofAge/);
   assert.match(erasedText(erasure), /^Photos and personal data were deleted/);
 });

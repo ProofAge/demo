@@ -244,21 +244,23 @@ function AttemptTab({ view, revealed, onReveal }: { view: ConsoleView; revealed:
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
         {/* Left column: technical information with the MRZ under it, so Document data keeps its place. */}
         <div className="space-y-4">
-          <div className={card}>
-            <h3 className="text-sm font-medium text-ink">Technical information</h3>
-          {view.technical.length ? (
-            <dl className="mt-2 space-y-1.5">
-              {view.technical.map((row) => (
-                <div key={row.label}>
-                  <dt className={dt}>{row.label}</dt>
-                  <dd className="mt-0.5 break-words font-mono text-xs text-body">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="mt-2 text-xs italic text-muted">{view.technicalEmpty}</p>
+          {view.technical && (
+            <div className={card}>
+              <h3 className="text-sm font-medium text-ink">Technical information</h3>
+              {view.technical.length ? (
+                <dl className="mt-2 space-y-1.5">
+                  {view.technical.map((row) => (
+                    <div key={row.label}>
+                      <dt className={dt}>{row.label}</dt>
+                      <dd className="mt-0.5 break-words font-mono text-xs text-body">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-2 text-xs italic text-muted">{view.technicalEmpty}</p>
+              )}
+            </div>
           )}
-          </div>
 
           {view.mrz && (
             <div className={card}>
