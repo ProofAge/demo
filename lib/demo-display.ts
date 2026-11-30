@@ -45,7 +45,8 @@ export function toDisplay(live: LoadedResult | null, sample: Sample | null, ctx:
   const receipt = currentReceipt(live);
   const delivery: Delivery = receipt ? 'signed' : live.storage ? 'pending' : 'unconfigured';
   const info = live.console;
-  const method: Method | null = receipt?.payload.method === 'wallet' || info?.method === 'wallet' ? 'wallet' : null;
+  // The webhook says how the check was decided; the API-based guess only fills the time before it.
+  const method: Method | null = (receipt ? receipt.payload.method === 'wallet' : info?.method === 'wallet') ? 'wallet' : null;
   const input: ConsoleInput = {
     check: live.check,
     method,

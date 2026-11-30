@@ -45,6 +45,8 @@ const KEPT_PAYLOAD_KEYS = [
   'submitted_at',
   'duplicate_detected',
   'duplicate_count',
+  // How the check was decided (a wallet): not personal data, ProofAge keeps it after erasure too.
+  'method',
 ] as const;
 
 export function scrubRecord(record: WebhookRecord): WebhookRecord {

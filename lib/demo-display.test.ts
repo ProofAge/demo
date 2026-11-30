@@ -137,6 +137,14 @@ test('a live wallet decision: from the API before the webhook, from the webhook 
   const selfie = toDisplay(live('approved', { ...eudi, console: { ...base, estimation: { minimum: 18, passed: true, gender: null } } }), null, CTX);
   assert.equal(selfie?.method, null);
   assert.equal(selfie?.console.estimation?.passed, true);
+  // The webhook has the last word: one without `method` overrules the guess.
+  const selfieReceipt = { ...sampleReceipt('selfie', 'approved'), source: 'webhook' } as Receipt;
+  assert.equal(toDisplay(live('approved', { ...eudi, receipt: selfieReceipt, console: { ...base, method: 'wallet' } }), null, CTX)?.method, null);
+});
+
+test('the wallet sample has no decision time, like a live wallet check', () => {
+  const wallet = toDisplay(null, { check: 'selfie', method: 'wallet', outcome: 'approved' }, CTX);
+  assert.ok(!wallet?.summary.lines.some((l) => l.label === 'Decision time'));
 });
 
 const RECEIPT = { status: 'approved' } as Receipt;

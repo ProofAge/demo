@@ -150,7 +150,8 @@ function consoleLive(
     media: media.map((slot) => (read.erased ? { ...slot, src: null } : slot)),
     // The API has no `method`: a wallet decision is the one that leaves no photo and no age verdict.
     // The webhook says it outright; this covers the seconds before it arrives.
-    method: read.wallet && media.length === 0 && read.estimation?.passed == null ? 'wallet' : null,
+    // A failed document read is no media list at all, not an empty one: no guess then.
+    method: read.wallet && read.document !== null && media.length === 0 && read.estimation?.passed == null ? 'wallet' : null,
   };
 }
 

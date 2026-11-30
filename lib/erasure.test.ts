@@ -90,10 +90,11 @@ test('a scrubbed webhook keeps the status and drops the document, device data an
     fingerprint_signals: { ip_address: '192.0.2.1' },
     manual_moderation: { performed_by: 'x' },
     duplicate_of: { verification_id: 'v0', external_id: 'other' },
+    method: 'wallet',
   } as unknown as WebhookPayload;
   const record: WebhookRecord = { payload, receivedAt: 'r', deliveryId: 'd', history: [{ status: 'approved', timestamp: 't' }] };
   const scrubbed = scrubRecord(record);
-  assert.deepEqual(Object.keys(scrubbed.payload).sort(), ['event', 'external_id', 'external_metadata', 'reason', 'status', 'submitted_at', 'timestamp', 'verification_id']);
+  assert.deepEqual(Object.keys(scrubbed.payload).sort(), ['event', 'external_id', 'external_metadata', 'method', 'reason', 'status', 'submitted_at', 'timestamp', 'verification_id']);
   assert.equal(scrubbed.deliveryId, 'd');
   assert.deepEqual(scrubbed.history, record.history);
   assert.ok('document' in record.payload, 'the original is not changed');
@@ -143,4 +144,10 @@ test('the summary says the data is gone from ProofAge, and whether the page stil
 test('an erased check does not wait for its webhook', () => {
   assert.equal(pollMode(live('approved'), false), 'webhook');
   assert.equal(pollMode(live('approved', { erasure: { erasedAt: 'x', keptInPage: false } }), false), null);
+});
+
+test('an erased wallet check says only its device details went', () => {
+  const erasure = { erasedAt: '2026-11-06T12:00:00Z', keptInPage: false };
+  assert.match(erasedText(erasure, 'wallet'), /^The check’s device details were deleted from ProofAge/);
+  assert.match(erasedText(erasure), /^Photos and personal data were deleted/);
 });

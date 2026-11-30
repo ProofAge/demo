@@ -85,9 +85,6 @@ export const SAMPLE_CONSOLE = {
   media: { selfie: [SELFIE_MEDIA], 'age-id': ID_MEDIA, kyc: ID_MEDIA } as Record<Check, { label: string; src: string }[]>,
 };
 
-/** A wallet decides as soon as it answers: no photo to analyse. */
-const WALLET_SECONDS = 0.4;
-
 /**
  * A wallet decision: the selfie payload (no document, the same reason when under 18) plus the
  * `method` key ProofAge adds only to wallet decisions. The SDK type does not have it yet.
@@ -107,6 +104,7 @@ export function sampleReceipt(check: Check, outcome: SampleOutcome, decidedAt: s
     visitorId: SAMPLE_VISITOR,
     maskAll: false,
     source: 'sample',
-    timing: { seconds: method === 'wallet' ? WALLET_SECONDS : SAMPLE_SECONDS[check], approximate: false },
+    // A wallet decides in the same moment it submits, so a live wallet check has no decision time either.
+    timing: method === 'wallet' ? null : { seconds: SAMPLE_SECONDS[check], approximate: false },
   });
 }

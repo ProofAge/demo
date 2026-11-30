@@ -74,7 +74,7 @@ export function buildSummary(input: SummaryInput): Summary {
   }
 
   if (input.erasure) {
-    lines.push({ label: 'Erased', value: erasedText(input.erasure) });
+    lines.push({ label: 'Erased', value: erasedText(input.erasure, input.method) });
   }
 
   if (input.timing) {
@@ -86,13 +86,15 @@ export function buildSummary(input: SummaryInput): Summary {
   return { badge, lines, allFields: allFields.length ? allFields : null };
 }
 
-/** Photos, document fields and device data are gone from ProofAge; the page may still hold its own copy. */
-export function erasedText(erasure: DemoErasure): string {
+/** Photos, document fields and device data (only device data for a wallet) are gone from ProofAge; the page may still hold its own copy. */
+export function erasedText(erasure: DemoErasure, method: Method | null = null): string {
   const date = new Date(erasure.erasedAt);
   const at = Number.isNaN(date.getTime()) ? '' : ` at ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+  // A wallet decision has no photos and no personal data: only the device details go.
+  const what = method === 'wallet' ? 'The check’s device details' : 'Photos and personal data';
   return erasure.keptInPage
-    ? `Photos and personal data deleted from ProofAge${at}. This page keeps its copy until you reload it.`
-    : `Photos and personal data were deleted from ProofAge${at}, right after you saw the result.`;
+    ? `${what} deleted from ProofAge${at}. This page keeps its copy until you reload it.`
+    : `${what} were deleted from ProofAge${at}, right after you saw the result.`;
 }
 
 function deliveredText(input: SummaryInput): string {
