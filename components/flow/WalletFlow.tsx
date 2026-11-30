@@ -11,20 +11,21 @@ import { textLink } from '@/components/ui';
 import { CHECK_NAMES, DEFAULT_OPTIONS, optionsQuery, WALLET_NAME, walletOptionsQuery, type WalletOptions } from '@/lib/demo-options';
 import { EUDI_PATH, HOME_PATH, walletSlugFor, type Look, type WorkspaceSlug } from '@/lib/demo-pages';
 
-const ALTS = [
-  'On a computer: a QR code to scan with the wallet app',
-  'On a phone: verify with the EU Digital Identity Wallet',
-  'No wallet: the selfie age check starts instead',
-] as const;
-
-/** Real widget screens per look, as on the home page. */
+/**
+ * Real screens of the phone flow, as on the home page: the check on your site (its look), then the
+ * wallet app it opens, France Identité here, which asks to share one fact and confirms it was shared.
+ * The wallet's screens are the same whatever the look.
+ */
+const WALLET_SHARE: PhoneScreen = { src: '/flow/wallet-app-share.webp', alt: 'The wallet app (France Identité) asks to share one fact: compliance with the age limit' };
+const WALLET_DONE: PhoneScreen = { src: '/flow/wallet-app-done.webp', alt: 'The wallet app confirms the data was shared' };
+const START_ALT = 'The check on your site: verify with the EU Digital Identity Wallet, or continue with a selfie';
 const SCREENS: Record<Look, readonly PhoneScreen[]> = {
-  proofage: ALTS.map((alt, index) => ({ src: `/flow/wallet-proofage-${index + 1}.webp`, alt: `${alt}, with the ProofAge look` })),
-  lumo: ALTS.map((alt, index) => ({ src: `/flow/wallet-lumo-${index + 1}.webp`, alt: `${alt}, with the Lumo look` })),
+  proofage: [{ src: '/flow/wallet-proofage-start.webp', alt: `${START_ALT}, with the ProofAge look` }, WALLET_SHARE, WALLET_DONE],
+  lumo: [{ src: '/flow/wallet-lumo-start.webp', alt: `${START_ALT}, with the Lumo look` }, WALLET_SHARE, WALLET_DONE],
 };
 
 function WalletPreview({ look }: { look: Look }) {
-  // Switching Look should swap all three phones at once: fetch the other look's screens once the page is idle.
+  // Switching Look should swap the first phone at once: fetch both looks' screens once the page is idle.
   useEffect(() => {
     const load = () => {
       for (const screen of [...SCREENS.proofage, ...SCREENS.lumo]) new window.Image().src = screen.src;
@@ -32,8 +33,8 @@ function WalletPreview({ look }: { look: Look }) {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500));
     idle(load);
   }, []);
-  const lumoNote = look === 'lumo' ? ' · shown as Lumo, a brand we made up' : '';
-  return <PhonePreview screens={SCREENS[look]} caption={`A QR code on a computer, the wallet on a phone, a selfie with no wallet*${lumoNote}`} />;
+  const lumoNote = look === 'lumo' ? ' · your site shown as Lumo, a brand we made up' : '';
+  return <PhonePreview screens={SCREENS[look]} caption={`The wallet shares one fact: over 18. No wallet? A selfie instead*${lumoNote}`} />;
 }
 
 /**
