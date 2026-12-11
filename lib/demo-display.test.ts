@@ -63,7 +63,7 @@ test('a stored webhook makes the delivery signed and fills the console', () => {
   assert.equal(display?.summary.lines.at(-1)?.value, 'as a signed webhook, signature verified');
   assert.equal(display?.console.webhook?.signed, true);
   assert.equal(display?.console.technical?.[0].value, '203.0.113.7 (FR)');
-  assert.equal(display?.console.mrz, null, 'live checks have no MRZ');
+  assert.equal(display?.console.machineReadable, null, 'live checks have no machine-readable data');
 });
 
 test('retry shows a resubmission result, a stale receipt is ignored', () => {
@@ -102,11 +102,12 @@ test('sample times are relative to now, not fixed dates', () => {
 
 test('samples: MRZ for ID checks only, media illustrations, estimation for the selfie', () => {
   const kyc = toDisplay(null, { check: 'kyc', outcome: 'approved' }, CTX);
-  assert.equal(kyc?.console.mrz?.length, 2);
+  assert.equal(kyc?.console.machineReadable?.mrz?.length, 2);
+  assert.equal(kyc?.console.machineReadable?.signedCode?.fields[0].label, 'Given names');
   assert.equal(kyc?.console.media.length, 3);
   assert.equal(kyc?.console.webhook?.signed, false);
   const selfie = toDisplay(null, { check: 'selfie', outcome: 'approved' }, CTX);
-  assert.equal(selfie?.console.mrz, null);
+  assert.equal(selfie?.console.machineReadable, null);
   assert.equal(selfie?.console.estimation?.threshold, '18+');
   assert.equal(selfie?.console.document, null);
 });
@@ -167,4 +168,10 @@ test('poll mode: decision pending, person in the widget, webhook still on its wa
   assert.equal(pollMode(poll('approved', { receipt: { ...RECEIPT, status: 'resubmission_requested' } }), false), 'webhook');
   assert.equal(pollMode(poll('approved', { storage: false }), true), null, 'nothing will be stored');
   assert.equal(pollMode(poll('expired'), true), null);
+});
+
+test('a declined sample lists every issue the console would, the reason first', () => {
+  const display = toDisplay(null, { check: 'kyc', outcome: 'declined' }, { now: new Date('2026-11-05T12:00:00Z'), started: null });
+  assert.deepEqual(display?.console.overview.issues.map((i) => i.title), ['Face Does Not Match', 'High Glare on Front']);
+  assert.equal(display?.console.overview.reason?.title, 'Face Does Not Match');
 });

@@ -1,4 +1,5 @@
 import type { WebhookPayload } from '@proofage/node';
+import type { MachineReadable } from './console-view.ts';
 import type { Check, Method } from './demo-pages.ts';
 import { buildReceipt, type Receipt } from './receipt.ts';
 
@@ -11,6 +12,16 @@ const DECLINE_REASONS: Record<Check, string> = {
   kyc: 'document.face.mismatch',
   'age-id': 'document.face.mismatch',
   selfie: 'verification.age_threshold.failed',
+};
+
+/**
+ * What the console lists for a declined sample, the reason first. The API and the webhook send only
+ * the reason, so a live check never has this list.
+ */
+export const SAMPLE_ISSUES: Record<Check, readonly string[]> = {
+  kyc: ['document.face.mismatch', 'document.front.glare.high'],
+  'age-id': ['document.face.mismatch', 'document.front.glare.high'],
+  selfie: ['verification.age_threshold.failed'],
 };
 
 const KYC_DOCUMENT: NonNullable<WebhookPayload['document']> = {
@@ -80,8 +91,19 @@ export const SAMPLE_CONSOLE = {
   url: 'https://app.proofage.net/v/sample0000',
   externalId: '•••• 0000',
   estimation: { minimum: 18, passed: true, gender: null as string | null },
-  /** Machine readable zone of the sample document: two lines of 44 characters. */
-  mrz: ['I<FRASAMPLE<<ALEX<JORDAN<<<<<<<<<<<<<<<<<<<<', 'SAMPLE00000FRA9004125X3105314<<<<<<<<<<<<<<6'] as readonly string[],
+  /** The sample card's machine-readable zone and its signed code (2D-Doc), as the console shows them. */
+  machineReadable: {
+    mrz: ['I<FRASAMPLE<<ALEX<JORDAN<<<<<<<<<<<<<<<<<<<<', 'SAMPLE00000FRA9004125X3105314<<<<<<<<<<<<<<6'],
+    signedCode: {
+      fields: [
+        { label: 'Given names', value: 'ALEX JORDAN' },
+        { label: 'Last name', value: 'SAMPLE' },
+        { label: 'Gender', value: 'X' },
+        { label: 'Document number', value: 'SAMPLE0000' },
+        { label: 'Issue date', value: '2021-06-01' },
+      ],
+    },
+  } satisfies MachineReadable as MachineReadable,
   media: { selfie: [SELFIE_MEDIA], 'age-id': ID_MEDIA, kyc: ID_MEDIA } as Record<Check, { label: string; src: string }[]>,
 };
 

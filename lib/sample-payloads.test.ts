@@ -32,8 +32,8 @@ test('the sample is obviously fake', () => {
 });
 
 test('the sample MRZ is two lines of 44 characters', () => {
-  assert.equal(SAMPLE_CONSOLE.mrz.length, 2);
-  for (const line of SAMPLE_CONSOLE.mrz) {
+  assert.equal(SAMPLE_CONSOLE.machineReadable.mrz?.length, 2);
+  for (const line of SAMPLE_CONSOLE.machineReadable.mrz ?? []) {
     assert.equal(line.length, 44);
   }
 });

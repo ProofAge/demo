@@ -1,3 +1,5 @@
+import { CONSOLE_REASONS } from './reason-catalog.ts';
+
 /**
  * Our wording for the reason codes a demo visitor is likely to hit
  * (codes: docs.proofage.net/core-technology/decision-reasons). The JSON keeps the code as sent.
@@ -19,6 +21,24 @@ const LABELS: Readonly<Record<string, string>> = {
   'selfie.quality.lighting_poor': 'Poor lighting on the selfie',
 };
 
+/** Our label, else the console's description of the code (a sentence), else null. */
 export function reasonLabel(code: string | null): string | null {
-  return code && Object.hasOwn(LABELS, code) ? LABELS[code] : null;
+  if (!code) {
+    return null;
+  }
+  if (Object.hasOwn(LABELS, code)) {
+    return LABELS[code];
+  }
+  return Object.hasOwn(CONSOLE_REASONS, code) ? (CONSOLE_REASONS[code][1] ?? CONSOLE_REASONS[code][0]) : null;
+}
+
+export type ConsoleReason = { code: string; title: string; description: string | null };
+
+/** The reason as the console shows it: an unknown code is its own title, as there. */
+export function consoleReason(code: string): ConsoleReason {
+  if (Object.hasOwn(CONSOLE_REASONS, code)) {
+    const [title, description] = CONSOLE_REASONS[code];
+    return { code, title, description: description ?? null };
+  }
+  return { code, title: code, description: 'Unknown verification reason' };
 }

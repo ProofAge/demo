@@ -4,7 +4,7 @@ import type { LoadedResult, ResultView } from './demo-result.ts';
 import type { Receipt } from './receipt.ts';
 import { maskForDisplay, type RedactedPayload } from './redaction.ts';
 import { reasonLabel } from './reasons.ts';
-import { SAMPLE_CONSOLE, sampleReceipt, type SampleOutcome } from './sample-payloads.ts';
+import { SAMPLE_CONSOLE, SAMPLE_ISSUES, sampleReceipt, type SampleOutcome } from './sample-payloads.ts';
 import { buildSummary, type Delivery, type Summary } from './summary.ts';
 
 /** `method: 'wallet'` is the EUDI page's sample: a wallet decision, no photo. */
@@ -65,10 +65,10 @@ export function toDisplay(live: LoadedResult | null, sample: Sample | null, ctx:
     },
     // Until the webhook arrives, the document the API returned stands in for its document.
     payload: receipt?.payload ?? (info?.document ? { document: info.document } : null),
-    reasonLabel: receipt?.reasonLabel ?? reasonLabel(live.view.reason),
+    reason: receipt?.reason ?? live.view.reason,
     estimation: info?.estimation ?? null,
     media: info?.media ?? [],
-    mrz: null,
+    machineReadable: null,
     webhook: receipt ? { receivedAt: receipt.receivedAt, deliveryId: receipt.deliveryId, status: receipt.status, signed: true } : null,
     delivery,
     erased: live.erasure !== null,
@@ -80,7 +80,7 @@ export function toDisplay(live: LoadedResult | null, sample: Sample | null, ctx:
     sample: false,
     context: { look: lookOf(live.slug), opens: ctx.started?.opens ?? null, at: parseDate(live.view.decidedAt) },
     input,
-    summaryInput: { delivery, timing: receipt?.timing ?? null, reason: live.view.reason, reasonLabel: input.reasonLabel, erasure: live.erasure },
+    summaryInput: { delivery, timing: receipt?.timing ?? null, reason: live.view.reason, reasonLabel: receipt?.reasonLabel ?? reasonLabel(live.view.reason), erasure: live.erasure },
     view: live.view,
     receipt,
     storage: live.storage,
@@ -107,10 +107,11 @@ function sampleDisplay(sample: Sample, ctx: DisplayContext): DemoDisplay {
       attemptId: SAMPLE_CONSOLE.attemptId,
     },
     payload: receipt.payload,
-    reasonLabel: receipt.reasonLabel,
+    reason: receipt.reason,
+    issues: method ? null : SAMPLE_ISSUES[sample.check],
     estimation: sample.check === 'selfie' && !method ? { ...SAMPLE_CONSOLE.estimation, passed: sample.outcome === 'approved' } : null,
     media: method ? [] : SAMPLE_CONSOLE.media[sample.check],
-    mrz: SAMPLE_CONSOLE.mrz,
+    machineReadable: SAMPLE_CONSOLE.machineReadable,
     webhook: { receivedAt: new Date(ctx.now.getTime() - 2 * 60_000).toISOString(), deliveryId: null, status: receipt.status, signed: false },
     delivery: 'sample',
   };

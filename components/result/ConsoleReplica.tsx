@@ -5,7 +5,8 @@ import { Badge } from '@/components/Badge';
 import { ConsoleIcon, SIDEBAR_ICONS, SIDEBAR_LABELS } from '@/components/result/ConsoleIcons';
 import { ExpiryMark } from '@/components/result/ExpiryMark';
 import { jsonBlock } from '@/components/result/WebhookJson';
-import type { ConsoleView, MediaSlot } from '@/lib/console-view';
+import type { ConsoleView, MachineReadable, MediaSlot } from '@/lib/console-view';
+import type { ConsoleReason } from '@/lib/reasons';
 import type { DemoDisplay } from '@/lib/demo-display';
 import { maskForDisplay } from '@/lib/redaction';
 
@@ -28,25 +29,14 @@ export function ConsoleReplica({ display, revealed, onReveal }: { display: DemoD
       </p>
 
       <div className="mt-4 flex overflow-hidden rounded-lg border border-line bg-paper" data-testid="console-replica">
-        <nav aria-label="Console sections (static)" className="hidden w-14 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
-          {SIDEBAR_ICONS.map((name) => (
-            <span
-              key={name}
-              title={SIDEBAR_LABELS[name]}
-              className={`flex size-10 items-center justify-center rounded-md ${name === 'verifications' ? 'bg-accent-tint text-accent' : 'text-muted'}`}
-            >
-              <ConsoleIcon name={name} />
-              <span className="sr-only">{SIDEBAR_LABELS[name]}</span>
-            </span>
-          ))}
-        </nav>
+        <Sidebar />
 
         <div className="min-w-0 flex-1 space-y-4 p-3 md:p-5">
           <Header view={view} />
           <Overview view={view} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
             <div className="min-w-0 space-y-4">
-              <Tabs tab={tab} onChange={setTab} />
+              <Tabs tab={tab} onChange={setTab} webhooks={view.webhook ? 1 : 0} />
               <div role="tabpanel" id="console-panel-attempt" aria-labelledby="console-tab-attempt" hidden={tab !== 'attempt'}>
                 <AttemptTab view={view} revealed={revealed} onReveal={onReveal} />
               </div>
@@ -59,6 +49,44 @@ export function ConsoleReplica({ display, revealed, onReveal }: { display: DemoD
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The console's sidebar as it looks collapsed: its mark, its sections in its order, and the label
+ * next to an icon as soon as the pointer is on it. Nothing here navigates.
+ */
+function Sidebar() {
+  return (
+    <nav aria-label="Console sections (preview, not links)" className="hidden w-16 shrink-0 flex-col border-r border-line bg-surface md:flex">
+      <div className="flex h-14 items-center justify-center border-b border-line">
+        <svg viewBox="0 0 64 64" aria-hidden="true" className="size-7">
+          <rect width="64" height="64" rx="12" fill="#0f1a16" />
+          <rect x="20" y="20" width="24" height="24" fill="#159068" />
+        </svg>
+      </div>
+      <ul className="flex flex-col gap-1 px-2 py-3">
+        {SIDEBAR_ICONS.map((name) => (
+          <li key={name} className={name === 'docs' ? 'mt-1 border-t border-line pt-2' : undefined}>
+            <span
+              tabIndex={0}
+              aria-current={name === 'verifications' ? 'page' : undefined}
+              className={`group relative flex h-10 cursor-default items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                name === 'verifications' ? 'bg-accent-tint text-accent' : 'text-muted hover:bg-sunken hover:text-ink'
+              }`}
+            >
+              <ConsoleIcon name={name} className="size-6" />
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute left-full top-1/2 z-10 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-ink opacity-0 shadow-lg ring-1 ring-line group-hover:opacity-100 group-focus-visible:opacity-100"
+              >
+                {SIDEBAR_LABELS[name]}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -91,7 +119,8 @@ function Header({ view }: { view: ConsoleView }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <p className="text-sm text-muted">
-        All verifications <span aria-hidden="true">/</span> <span className="font-medium text-ink">Verification details</span>
+        All verifications <span aria-hidden="true">/</span>{' '}
+        <span className="font-medium text-ink">{view.overview.reason ? `Reason: ${view.overview.reason.title}` : 'Verification details'}</span>
       </p>
       <p className="flex min-w-0 items-center gap-1 text-xs text-muted">
         <span className="font-medium">ID</span>
@@ -114,6 +143,7 @@ function Field({ label, children, className = '' }: { label: string; children: R
 
 function Overview({ view }: { view: ConsoleView }) {
   const [showMetadata, setShowMetadata] = useState(false);
+  const [showIssues, setShowIssues] = useState(false);
   const { overview } = view;
   return (
     <div className={card}>
@@ -142,7 +172,50 @@ function Overview({ view }: { view: ConsoleView }) {
         <Field label="Updated">{overview.updated}</Field>
       </dl>
       {showMetadata && overview.metadata && <pre className={jsonBlock}>{JSON.stringify(overview.metadata, null, 2)}</pre>}
+      {overview.reason && (
+        <div className="mt-2 border-t border-line pt-2">
+          <p className={dt}>Reason</p>
+          <div className="mt-0.5">
+            <ReasonText reason={overview.reason} />
+          </div>
+          {overview.issues.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowIssues((v) => !v)}
+                aria-expanded={showIssues}
+                className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-ink"
+              >
+                <svg className={`size-3 transition-transform ${showIssues ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                </svg>
+                {showIssues ? 'Hide issues' : `Show all (${overview.issues.length})`}
+              </button>
+              {showIssues && (
+                <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs text-body">
+                  {overview.issues.map((issue) => (
+                    <li key={issue.code}>
+                      {issue.title}
+                      {issue.description && <span className="text-muted"> — {issue.description}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** The console's reason: its title, and its description under it. */
+function ReasonText({ reason }: { reason: ConsoleReason }) {
+  return (
+    <>
+      <p className="text-sm font-medium text-ink">{reason.title}</p>
+      {reason.description && <p className="mt-1 text-sm text-body">{reason.description}</p>}
+    </>
   );
 }
 
@@ -150,7 +223,7 @@ type TabId = 'attempt' | 'webhooks';
 const TAB_IDS: TabId[] = ['attempt', 'webhooks'];
 
 /** Tabs with roving focus: arrow keys, Home and End move between them. */
-function Tabs({ tab, onChange }: { tab: TabId; onChange: (next: TabId) => void }) {
+function Tabs({ tab, onChange, webhooks }: { tab: TabId; onChange: (next: TabId) => void; webhooks: number }) {
   const refs = useRef<Record<TabId, HTMLButtonElement | null>>({ attempt: null, webhooks: null });
   const onKeyDown = (event: KeyboardEvent) => {
     const index = TAB_IDS.indexOf(tab);
@@ -173,6 +246,7 @@ function Tabs({ tab, onChange }: { tab: TabId; onChange: (next: TabId) => void }
       </TabButton>
       <TabButton id="webhooks" active={tab === 'webhooks'} onSelect={() => onChange('webhooks')} buttonRef={(el) => (refs.current.webhooks = el)}>
         Webhooks
+        {webhooks > 0 && <span className="ml-1.5 rounded-full bg-sunken px-1.5 py-0.5 text-xs text-muted">{webhooks}</span>}
       </TabButton>
     </div>
   );
@@ -236,7 +310,9 @@ function AttemptTab({ view, revealed, onReveal }: { view: ConsoleView; revealed:
         {attempt.failureReason && (
           <div className="mt-2 border-t border-line pt-2">
             <p className={dt}>Failure reason</p>
-            <p className="mt-0.5 text-xs text-danger">{attempt.failureReason}</p>
+            <div className="mt-0.5">
+              <ReasonText reason={attempt.failureReason} />
+            </div>
           </div>
         )}
       </div>
@@ -262,14 +338,7 @@ function AttemptTab({ view, revealed, onReveal }: { view: ConsoleView; revealed:
             </div>
           )}
 
-          {view.mrz && (
-            <div className={card}>
-              <h3 className="text-sm font-medium text-ink">Machine readable data (MRZ)</h3>
-              <pre className="mt-2 overflow-x-auto rounded bg-paper p-2 font-mono text-[11px] leading-5 text-body" aria-label="MRZ">
-                {view.mrz.join('\n')}
-              </pre>
-            </div>
-          )}
+          {view.machineReadable && <MachineReadableCard data={view.machineReadable} />}
         </div>
 
         <div className="space-y-4">
@@ -322,6 +391,67 @@ function AttemptTab({ view, revealed, onReveal }: { view: ConsoleView; revealed:
         </div>
 
       </div>
+    </div>
+  );
+}
+
+function Check({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className={dt}>{label}</dt>
+      <dd className="text-xs font-medium text-ok">{value}</dd>
+    </div>
+  );
+}
+
+/** The console's "Machine-readable data" card for a card whose zone and signed code were both read. */
+function MachineReadableCard({ data }: { data: MachineReadable }) {
+  const [showLines, setShowLines] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+  return (
+    <div className={card} data-testid="machine-readable-data">
+      <h3 className="text-sm font-medium text-ink">Machine-readable data</h3>
+      {data.mrz && (
+        <section className="mt-3">
+          <h4 className="text-xs font-semibold text-ink">Machine-readable zone (MRZ)</h4>
+          <dl className="mt-2 space-y-1">
+            <Check label="Read" value="Yes" />
+            <Check label="Built-in check" value="Passed" />
+          </dl>
+          <p className="mt-1 text-xs text-muted">The control numbers built into this zone are correct.</p>
+          <button type="button" onClick={() => setShowLines((v) => !v)} aria-expanded={showLines} className="mt-2 text-xs font-medium text-accent hover:text-ink">
+            {showLines ? 'Hide the zone’s text' : 'Show the zone’s text'}
+          </button>
+          {showLines && <pre className="mt-2 overflow-x-auto rounded bg-sunken px-2.5 py-2 font-mono text-xs text-body">{data.mrz.join('\n')}</pre>}
+        </section>
+      )}
+      {data.signedCode && (
+        <section className={data.mrz ? 'mt-4' : 'mt-3'}>
+          <h4 className="text-xs font-semibold text-ink">Signed code (2D-Doc)</h4>
+          <dl className="mt-2 space-y-1">
+            <Check label="Read" value="Yes" />
+            <Check label="Digital signature" value="Verified" />
+            <Check label="Matches the printed card" value="Yes" />
+          </dl>
+          <p className="mt-1 text-xs text-muted">Signed by ANTS (France Titres), the French government agency that issues ID cards.</p>
+          <button type="button" onClick={() => setShowCode((v) => !v)} aria-expanded={showCode} className="mt-2 text-xs font-medium text-accent hover:text-ink">
+            {showCode ? 'Hide code data' : 'Show code data'}
+          </button>
+          {showCode && (
+            <div className="mt-2">
+              <dl className="space-y-1">
+                {data.signedCode.fields.map((row) => (
+                  <div key={row.label} className="flex items-start justify-between gap-3">
+                    <dt className={dt}>{row.label}</dt>
+                    <dd className="break-all text-right text-xs text-body">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-1 text-xs text-muted">This code doesn’t carry a date of birth.</p>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

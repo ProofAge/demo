@@ -20,10 +20,10 @@ function input(extra: Partial<ConsoleInput> = {}): ConsoleInput {
       createdAt: '2026-11-05T11:59:00Z', updatedAt: '2026-11-05T11:59:50Z', externalId: '•••• AAAA', metadata: { demo: 'age-id' }, attemptId: 'a1',
     },
     payload: { status: 'approved', document: DOC, fingerprint_signals: SIGNALS },
-    reasonLabel: null,
+    reason: null,
     estimation: null,
     media: [],
-    mrz: null,
+    machineReadable: null,
     webhook: { receivedAt: '2026-11-05T11:59:51Z', deliveryId: 'd1', status: 'approved', signed: true },
     delivery: 'signed',
     ...extra,
@@ -106,10 +106,10 @@ test('a wallet decision: no age estimation (it has no verdict), the method on th
 });
 
 test('the MRZ card is for samples with a document only', () => {
-  const mrz = ['L1', 'L2'];
-  assert.equal(buildConsoleView(input({ sample: false, mrz })).mrz, null, 'live checks never show an MRZ');
-  assert.deepEqual(buildConsoleView(input({ sample: true, mrz })).mrz, mrz);
-  assert.equal(buildConsoleView(input({ sample: true, mrz, check: 'selfie', payload: { status: 'approved' } })).mrz, null);
+  const machineReadable = { mrz: ['L1', 'L2'], signedCode: null };
+  assert.equal(buildConsoleView(input({ sample: false, machineReadable })).machineReadable, null, 'live checks never show machine-readable data');
+  assert.deepEqual(buildConsoleView(input({ sample: true, machineReadable })).machineReadable, machineReadable);
+  assert.equal(buildConsoleView(input({ sample: true, machineReadable, check: 'selfie', payload: { status: 'approved' } })).machineReadable, null);
 });
 
 test('status badges', () => {
@@ -122,14 +122,19 @@ test('status badges', () => {
 });
 
 test('overview and attempt', () => {
-  const v = buildConsoleView(input({ reasonLabel: 'Document front too blurry', verification: { ...input().verification, status: 'resubmission_requested' } }));
-  assert.equal(buildConsoleView(input({ reasonLabel: 'x' })).attempt.failureReason, null, 'approved has no failure');
+  const v = buildConsoleView(input({ reason: 'document.front.blur.high', verification: { ...input().verification, status: 'resubmission_requested' } }));
+  const approved = buildConsoleView(input({ reason: 'document.front.blur.high' }));
+  assert.equal(approved.attempt.failureReason, null, 'approved has no failure');
+  assert.equal(approved.overview.reason, null);
+  assert.deepEqual(approved.overview.issues, []);
   assert.equal(v.id, 'v1');
   assert.equal(v.overview.workspace, 'Demo');
   assert.equal(v.overview.created, '1 minute ago');
   assert.equal(v.overview.updated, '10 seconds ago');
   assert.equal(v.attempt.attemptId, 'a1');
-  assert.equal(v.attempt.failureReason, 'Document front too blurry');
+  assert.deepEqual(v.attempt.failureReason, { code: 'document.front.blur.high', title: 'Front Image Blurred', description: 'The document front image is too blurry' });
+  assert.deepEqual(v.overview.reason, v.attempt.failureReason, 'the overview names the same reason');
+  assert.deepEqual(v.overview.issues.map((i) => i.code), ['document.front.blur.high'], 'a live check knows only its main reason');
   assert.equal(buildConsoleView(input({ verification: { ...input().verification, workspaceName: null } })).overview.workspace, '-');
 });
 
@@ -138,4 +143,11 @@ test('shortenUrl', () => {
   assert.ok(short.startsWith('proofageapp.test'));
   assert.ok(short.length < 'https://proofageapp.test/v/0123456789abcdef0123'.length);
   assert.equal(shortenUrl('not a url'), 'not a url');
+});
+
+test('the attempt shows its own status, as the console does', () => {
+  const attempt = (status: string) => buildConsoleView(input({ verification: { ...input().verification, status } })).attempt.status;
+  assert.deepEqual(attempt('approved'), { label: 'Completed', tone: 'neutral' });
+  assert.deepEqual(attempt('declined'), { label: 'Completed', tone: 'neutral' });
+  assert.deepEqual(attempt('resubmission_requested'), { label: 'Failed', tone: 'danger' });
 });

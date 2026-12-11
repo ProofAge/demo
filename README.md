@@ -30,6 +30,13 @@ Seven workspaces back the checks: `selfie`, `age-id`, `kyc`, each with a `-lumo`
 
 > **Why create the session on the server:** only a signed server request can set `external_id`; the browser SDK's unsigned create drops it. The outcome comes from the API, never from the browser's `onComplete`, which carries no result.
 
+### The console replica
+
+"What your team sees" follows the console's "Verification details" page: its collapsed sidebar with the same sections, the reason with its title and description, the attempt's own status, and its Machine-readable data card.
+
+- The reason titles and descriptions are the console's, copied into `lib/reason-catalog.ts` from proofageapp `resources/js/admin/lib/verificationReasons.ts`. When the console adds or rewords a reason, copy it there too; an unknown code shows as its own title, as in the console.
+- The public API and the webhook send only the main reason, not every issue found, and no machine-readable data (MRZ, barcode, signed code). So a live check shows the main reason only and no Machine-readable data card. The sample result shows both, with sample data.
+
 ### Check names on the switcher
 
 The switcher's buttons say `Identity (KYC)`, `Age by ID` and `Selfie age` on purpose, and `KYC`, `Age by ID` and `Selfie` on phones. This is a decision, not a brand-book miss, so please do not "fix" it in a brand review.

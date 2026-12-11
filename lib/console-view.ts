@@ -1,9 +1,21 @@
 import type { Check, Method } from './demo-pages.ts';
 import { receivedFields, type ReceivedField } from './fields.ts';
+import { consoleReason, type ConsoleReason } from './reasons.ts';
 import { relativeTime } from './relative-time.ts';
 import { hasPrintedField, type Delivery, type Tone } from './summary.ts';
 
 export type MediaSlot = { label: string; src: string | null };
+
+/**
+ * The console's "Machine-readable data" card. The public API and the webhook do not carry it, so
+ * only samples have it: live checks show no card.
+ */
+export type MachineReadable = {
+  /** The zone's text, read and with its control numbers correct. */
+  mrz: readonly string[] | null;
+  /** A French ID card's signed code (2D-Doc), signature verified and matching the printed card. */
+  signedCode: { fields: { label: string; value: string }[] } | null;
+};
 
 export type ConsoleInput = {
   check: Check;
@@ -24,11 +36,17 @@ export type ConsoleInput = {
   };
   /** The (redacted) webhook payload; the caller decides whether document fields are masked. */
   payload: Record<string, unknown> | null;
-  reasonLabel: string | null;
+  /** The decision's reason code, as the API and the webhook send it. */
+  reason: string | null;
+  /**
+   * Every issue the checks found, the reason first. Only samples pass it: the API and the webhook
+   * send the main reason only, so a live check shows that one.
+   */
+  issues?: readonly string[] | null;
   estimation: { minimum: number | null; passed: boolean | null; gender: string | null } | null;
   media: MediaSlot[];
-  /** Fixture data for samples. Live checks never pass it: the API does not return the MRZ. */
-  mrz: readonly string[] | null;
+  /** Fixture data for samples. Live checks never pass it: the API does not return it. */
+  machineReadable: MachineReadable | null;
   webhook: { receivedAt: string; deliveryId: string | null; status: string; signed: boolean } | null;
   /** Why the webhook-only parts (technical information) may be empty. */
   delivery: Delivery;
@@ -46,13 +64,17 @@ export type ConsoleView = {
     updated: string;
     externalId: string | null;
     metadata: Record<string, unknown> | null;
+    /** The reason row under the overview, as in the console; null when approved or without a code. */
+    reason: ConsoleReason | null;
+    /** All issues found; the console lists them behind "Show all (N)" when there is more than one. */
+    issues: ConsoleReason[];
   };
   attempt: {
     status: { label: string; tone: Tone };
     created: string;
     updated: string;
     attemptId: string | null;
-    failureReason: string | null;
+    failureReason: ConsoleReason | null;
     /** "Digital ID wallet" when a wallet decided it, as the console's attempt card says; null otherwise. */
     method: string | null;
   };
@@ -65,7 +87,7 @@ export type ConsoleView = {
   technicalEmpty: string | null;
   document: ReceivedField[] | null;
   estimation: { threshold: string; passed: boolean | null; gender: string | null } | null;
-  mrz: readonly string[] | null;
+  machineReadable: MachineReadable | null;
   media: MediaSlot[];
   webhook: ConsoleInput['webhook'];
   sample: boolean;
@@ -91,6 +113,17 @@ const TONES: Record<string, Tone> = { approved: 'ok', declined: 'danger', resubm
 function badge(status: string): { label: string; tone: Tone } {
   const words = status.replace(/_/g, ' ');
   return { label: words.charAt(0).toUpperCase() + words.slice(1), tone: Object.hasOwn(TONES, status) ? TONES[status] : 'neutral' };
+}
+
+/**
+ * The attempt's own status, as its card in the console shows it: the checks completed on an approval
+ * or a decline, and the attempt failed when the person is asked to try again.
+ */
+function attemptBadge(status: string): { label: string; tone: Tone } {
+  if (status === 'approved' || status === 'declined') {
+    return { label: 'Completed', tone: 'neutral' };
+  }
+  return status === 'resubmission_requested' ? { label: 'Failed', tone: 'danger' } : badge(status);
 }
 
 const TECHNICAL_EMPTY: Record<Delivery, string> = {
@@ -143,6 +176,8 @@ export function buildConsoleView(input: ConsoleInput): ConsoleView {
   // The console shows "Age estimation" only when a face was estimated. A wallet decision (and a selfie
   // check that went to an ID) has an estimation without a verdict: `passed` is null, nothing to show.
   const estimation = input.check === 'selfie' && input.method !== 'wallet' && input.estimation?.passed != null ? input.estimation : null;
+  const reason = verification.status !== 'approved' && input.reason ? consoleReason(input.reason) : null;
+  const issues = reason ? (input.issues?.length ? input.issues : [reason.code]).map(consoleReason) : [];
   return {
     id: verification.id,
     overview: {
@@ -153,20 +188,22 @@ export function buildConsoleView(input: ConsoleInput): ConsoleView {
       updated: relativeTime(verification.updatedAt, now),
       externalId: verification.externalId,
       metadata: verification.metadata && Object.keys(verification.metadata).length ? verification.metadata : null,
+      reason,
+      issues,
     },
     attempt: {
-      status: badge(verification.status),
+      status: attemptBadge(verification.status),
       created: relativeTime(verification.createdAt, now),
       updated: relativeTime(verification.updatedAt, now),
       attemptId: verification.attemptId,
-      failureReason: verification.status === 'approved' ? null : input.reasonLabel,
+      failureReason: reason,
       method: input.method === 'wallet' ? 'Digital ID wallet' : null,
     },
     technical,
     technicalEmpty: !technical || technical.length ? null : input.erased ? 'Deleted with the personal data' : TECHNICAL_EMPTY[input.delivery],
     document: documentRows.length ? documentRows : null,
     estimation: estimation ? { threshold: estimation.minimum === null ? '-' : `${estimation.minimum}+`, passed: estimation.passed, gender: estimation.gender } : null,
-    mrz: input.sample && hasDocument ? input.mrz : null,
+    machineReadable: input.sample && hasDocument ? input.machineReadable : null,
     media: input.media,
     webhook: input.webhook,
     sample: input.sample,
