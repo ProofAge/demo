@@ -1,6 +1,6 @@
 # ProofAge live demo (Next.js)
 
-Live demo: **[demo.proofage.net](https://demo.proofage.net)** &nbsp;·&nbsp; Platform: **[proofage.net](https://proofage.net)**
+Live demo: **[demo.proofage.net](https://demo.proofage.net)** &nbsp;·&nbsp; Platform: **[proofage.net](https://proofage.net)** &nbsp;·&nbsp; Docs: **[docs.proofage.net](https://docs.proofage.net)**
 
 A full-stack reference for integrating [ProofAge](https://proofage.net) into a Next.js 15 application. Visitors run a real verification, then see the signed webhook your system would receive.
 
@@ -48,7 +48,7 @@ The switcher's buttons say `Identity (KYC)`, `Age by ID` and `Selfie age` on pur
 ## Stack
 
 - [Next.js 15](https://nextjs.org) (App Router, Turbopack), [React 19](https://react.dev), [Tailwind CSS v4](https://tailwindcss.com)
-- [`@proofage/node`](https://proofage.net) for server-side HMAC signing and webhook verification
+- [`@proofage/node`](https://www.npmjs.com/package/@proofage/node) for server-side HMAC signing and webhook verification
 - [`@upstash/redis`](https://upstash.com) for the one-hour webhook store (in-memory in local dev)
 
 ## Run it locally
@@ -100,6 +100,7 @@ scripts/                            # replay-webhook.ts, test-outcome.ts
 ## Related
 
 - [ProofAge](https://proofage.net): sign up, manage workspaces, view verification logs
+- [Docs](https://docs.proofage.net): integration guides, API reference and SDKs
 - [Live demo](https://demo.proofage.net)
 
 | Platform | Repository | Use-case |
